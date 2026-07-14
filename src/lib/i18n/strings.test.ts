@@ -1,0 +1,22 @@
+import { describe, it, expect } from 'vitest';
+import { I18N, fmt } from './strings';
+
+describe('i18n', () => {
+  it('all languages share the identical key set', () => {
+    const en = Object.keys(I18N.en).sort();
+    expect(Object.keys(I18N.is).sort()).toEqual(en);
+    expect(Object.keys(I18N.pl).sort()).toEqual(en);
+  });
+  it('includes the new export/import keys', () => {
+    expect(I18N.en.exportData).toBe('Export data');
+    expect(I18N.is.importDone).toBe('Gögn flutt inn');
+  });
+  it('spot-checks verbatim DESIGN strings', () => {
+    expect(I18N.is.undo).toBe('Afturkalla');
+    expect(I18N.pl.patterns).toBe('Wzory');
+    expect(I18N.en.pasteHint).toContain('“Cuff:”');
+  });
+  it('fmt replaces all occurrences of each placeholder', () => {
+    expect(fmt('a {n} b {n} c {m}', { n: 2, m: 'x' })).toBe('a 2 b 2 c x');
+  });
+});
