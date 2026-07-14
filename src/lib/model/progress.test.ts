@@ -1,0 +1,68 @@
+import { describe, it, expect } from 'vitest';
+import { currentPos, totals, sectionTotals, pruneDone } from './progress';
+import type { Pattern } from './types';
+
+const p: Pattern = {
+  id: 'p1',
+  name: 'P',
+  size: '',
+  notes: '',
+  sections: [
+    {
+      id: 's1',
+      name: 'Cuff',
+      rows: [
+        { id: 'r1', text: 'A' },
+        { id: 'r2', text: 'B' },
+      ],
+    },
+    { id: 's2', name: 'Leg', rows: [{ id: 'r3', text: 'C' }] },
+    { id: 's3', name: 'Empty', rows: [] },
+  ],
+};
+
+describe('currentPos', () => {
+  it('finds the first not-done row across sections', () => {
+    expect(currentPos(p, new Set(['r1']))).toEqual({ si: 0, ri: 1, sectionId: 's1', rowId: 'r2' });
+    expect(currentPos(p, new Set(['r1', 'r2']))).toEqual({
+      si: 1,
+      ri: 0,
+      sectionId: 's2',
+      rowId: 'r3',
+    });
+  });
+  it('returns null when all rows done or pattern empty', () => {
+    expect(currentPos(p, new Set(['r1', 'r2', 'r3']))).toBeNull();
+    expect(currentPos({ ...p, sections: [] }, new Set())).toBeNull();
+  });
+});
+
+describe('totals', () => {
+  it('counts across sections and rounds pct', () => {
+    expect(totals(p, new Set(['r1', 'r3']))).toEqual({ done: 2, total: 3, pct: 67 });
+    expect(totals({ ...p, sections: [] }, new Set())).toEqual({ done: 0, total: 0, pct: 0 });
+  });
+});
+
+describe('sectionTotals', () => {
+  it('flags completeness; empty section is never complete', () => {
+    expect(sectionTotals(p.sections[0], new Set(['r1', 'r2']))).toEqual({
+      done: 2,
+      total: 2,
+      pct: 100,
+      complete: true,
+    });
+    expect(sectionTotals(p.sections[2], new Set())).toEqual({
+      done: 0,
+      total: 0,
+      pct: 0,
+      complete: false,
+    });
+  });
+});
+
+describe('pruneDone', () => {
+  it('drops ids not present in the pattern', () => {
+    expect(pruneDone(p, ['r1', 'gone', 'r3'])).toEqual(['r1', 'r3']);
+  });
+});
