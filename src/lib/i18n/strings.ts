@@ -74,8 +74,7 @@ const en = {
   darkMode: 'Dark mode',
   exportData: 'Export data',
   importData: 'Import data',
-  importConfirm:
-    'Replace all local data with the imported file? Current data will be overwritten.',
+  importConfirm: 'Replace all local data with the imported file? Current data will be overwritten.',
   importDone: 'Data imported',
   importInvalid: 'Could not import: not a valid Garnprjón export file',
 };

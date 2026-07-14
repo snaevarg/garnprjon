@@ -1,0 +1,94 @@
+import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
+import { AppState } from './app.svelte';
+import { LocalStorageAdapter } from '../storage/local';
+
+beforeEach(() => localStorage.clear());
+afterEach(() => vi.useRealTimers());
+
+async function boot(): Promise<AppState> {
+  const app = new AppState(new LocalStorageAdapter());
+  await app.init();
+  return app;
+}
+
+describe('AppState.mutate', () => {
+  it('applies the edit, persists it, and sets canUndo', async () => {
+    const app = await boot();
+    expect(app.canUndo).toBe(false);
+    app.mutate((lib) => {
+      lib.patterns[0].name = 'Renamed';
+    });
+    expect(app.library.patterns[0].name).toBe('Renamed');
+    expect(app.canUndo).toBe(true);
+    const reloaded = await new LocalStorageAdapter().load();
+    expect(reloaded.library.patterns[0].name).toBe('Renamed');
+  });
+  it('with undoable: false leaves canUndo false', async () => {
+    const app = await boot();
+    app.mutate(
+      (lib) => {
+        lib.activePatternId = lib.patterns[1].id;
+      },
+      { undoable: false },
+    );
+    expect(app.library.activePatternId).toBe(app.library.patterns[1].id);
+    expect(app.canUndo).toBe(false);
+  });
+  it('returning false changes nothing', async () => {
+    const app = await boot();
+    const before = JSON.stringify($state.snapshot(app.library));
+    app.mutate((lib) => {
+      lib.patterns[0].name = 'Nope';
+      return false;
+    });
+    expect(JSON.stringify($state.snapshot(app.library))).toBe(before);
+    expect(app.canUndo).toBe(false);
+  });
+});
+
+describe('AppState.undo', () => {
+  it('restores library and progress and shows the Undone toast', async () => {
+    const app = await boot();
+    const libBefore = JSON.stringify($state.snapshot(app.library));
+    const progBefore = JSON.stringify($state.snapshot(app.progress));
+    const pid = app.library.patterns[0].id;
+    app.mutate((lib, prog) => {
+      lib.patterns[0].name = 'Changed';
+      prog[pid] = [];
+    });
+    app.undo();
+    expect(JSON.stringify($state.snapshot(app.library))).toBe(libBefore);
+    expect(JSON.stringify($state.snapshot(app.progress))).toBe(progBefore);
+    expect(app.toast).toEqual({ msg: app.t.undone, undoable: false });
+    expect(app.canUndo).toBe(false);
+  });
+  it('caps the stack at 40', async () => {
+    const app = await boot();
+    for (let i = 1; i <= 45; i++) {
+      app.mutate((lib) => {
+        lib.patterns[0].name = `Name ${i}`;
+      });
+    }
+    for (let i = 0; i < 45; i++) app.undo();
+    expect(app.library.patterns[0].name).toBe('Name 5');
+    expect(app.canUndo).toBe(false);
+  });
+});
+
+describe('AppState.showToast', () => {
+  it('replaces an existing toast', async () => {
+    const app = await boot();
+    app.showToast('first', false);
+    app.showToast('second', true);
+    expect(app.toast).toEqual({ msg: 'second', undoable: true });
+  });
+  it('clears after 4000 ms', async () => {
+    vi.useFakeTimers();
+    const app = await boot();
+    app.showToast('hi', false);
+    vi.advanceTimersByTime(3999);
+    expect(app.toast).toEqual({ msg: 'hi', undoable: false });
+    vi.advanceTimersByTime(1);
+    expect(app.toast).toBeNull();
+  });
+});
