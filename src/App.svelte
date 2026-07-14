@@ -2,6 +2,7 @@
   import { setContext } from 'svelte';
   import type { AppState } from './lib/state/app.svelte';
   import Sidebar from './lib/components/Sidebar.svelte';
+  import TrackView from './lib/components/TrackView.svelte';
   import Toast from './lib/components/Toast.svelte';
 
   let { app }: { app: AppState } = $props();
@@ -43,7 +44,7 @@
 
   <div class="main">
     {#if app.view === 'track'}
-      <div></div>
+      <TrackView />
     {:else}
       <div></div>
     {/if}
