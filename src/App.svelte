@@ -1,1 +1,78 @@
-<h1>Garnprjón</h1>
+<script lang="ts">
+  import { setContext } from 'svelte';
+  import type { AppState } from './lib/state/app.svelte';
+  import Sidebar from './lib/components/Sidebar.svelte';
+  import Toast from './lib/components/Toast.svelte';
+
+  let { app }: { app: AppState } = $props();
+  // The AppState instance is injected once at mount and never replaced.
+  // svelte-ignore state_referenced_locally
+  setContext('app', app);
+
+  $effect(() => {
+    document.documentElement.dataset.theme = app.prefs.dark ? 'dark' : 'light';
+    document.documentElement.lang = app.prefs.lang;
+  });
+
+  $effect(() => {
+    const mq = window.matchMedia('(min-width: 900px)');
+    const onChange = () => (app.isWide = mq.matches);
+    app.isWide = mq.matches;
+    app.sidebarOpen = mq.matches;
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  });
+
+  function onDocClick() {
+    if (app.menuFor || app.accountMenu) {
+      app.menuFor = null;
+      app.accountMenu = false;
+    }
+  }
+</script>
+
+<svelte:document onclick={onDocClick} />
+
+<div class="shell">
+  {#if !app.isWide && app.sidebarOpen}
+    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+    <div class="scrim" onclick={() => (app.sidebarOpen = false)}></div>
+  {/if}
+
+  <Sidebar />
+
+  <div class="main">
+    {#if app.view === 'track'}
+      <div></div>
+    {:else}
+      <div></div>
+    {/if}
+  </div>
+
+  {#if app.toast}
+    <Toast />
+  {/if}
+</div>
+
+<style>
+  .shell {
+    display: flex;
+    height: 100dvh;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--ink);
+  }
+  .scrim {
+    position: fixed;
+    inset: 0;
+    background: rgba(35, 38, 52, 0.5);
+    z-index: 40;
+    animation: fadeIn 0.2s;
+  }
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+</style>
