@@ -1,0 +1,58 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import { LocalStorageAdapter, MIGRATIONS } from './local';
+import { SCHEMA_VERSION } from './adapter';
+import { seed } from '../model/seed';
+
+beforeEach(() => localStorage.clear());
+
+describe('LocalStorageAdapter', () => {
+  it('seeds on first run and persists the seed', async () => {
+    const a = new LocalStorageAdapter();
+    const d = await a.load();
+    expect(d.library.patterns).toHaveLength(2);
+    expect(d.prefs).toEqual({ lang: 'en', dark: false });
+    expect(JSON.parse(localStorage.getItem('garnprjon.library')!).v).toBe(SCHEMA_VERSION);
+  });
+  it('round-trips saves', async () => {
+    const a = new LocalStorageAdapter();
+    const { library, progress } = seed();
+    library.patterns[0].name = 'Renamed';
+    await a.saveLibrary(library);
+    await a.saveProgress(progress);
+    await a.savePrefs({ lang: 'is', dark: true });
+    const d = await new LocalStorageAdapter().load();
+    expect(d.library.patterns[0].name).toBe('Renamed');
+    expect(d.prefs).toEqual({ lang: 'is', dark: true });
+    expect(d.progress).toEqual(progress);
+  });
+  it('backs up corrupt data before falling back', async () => {
+    localStorage.setItem('garnprjon.library', '{not json');
+    await new LocalStorageAdapter().load();
+    const backupKeys = Object.keys(localStorage).filter((k) =>
+      k.startsWith('garnprjon.library.corrupt.'),
+    );
+    expect(backupKeys).toHaveLength(1);
+    expect(localStorage.getItem(backupKeys[0])).toBe('{not json');
+  });
+  it('treats a future schema version as corrupt (backup + fallback)', async () => {
+    localStorage.setItem('garnprjon.library', JSON.stringify({ v: SCHEMA_VERSION + 1, data: {} }));
+    const d = await new LocalStorageAdapter().load();
+    expect(d.library.patterns).toHaveLength(2); // seeded
+    expect(Object.keys(localStorage).some((k) => k.startsWith('garnprjon.library.corrupt.'))).toBe(
+      true,
+    );
+  });
+  it('runs registered migrations on older versions', async () => {
+    // Convention: an envelope at version v needs MIGRATIONS[store][v], [v+1], …,
+    // [SCHEMA_VERSION - 1] applied in order. With SCHEMA_VERSION = 1, a v:0 envelope
+    // runs MIGRATIONS[store][0] only.
+    localStorage.setItem('garnprjon.prefs', JSON.stringify({ v: 0, data: { language: 'is' } }));
+    MIGRATIONS.prefs.push((old) => ({ lang: (old as { language: string }).language, dark: false }));
+    try {
+      const d = await new LocalStorageAdapter().load();
+      expect(d.prefs).toEqual({ lang: 'is', dark: false });
+    } finally {
+      MIGRATIONS.prefs.length = 0;
+    }
+  });
+});

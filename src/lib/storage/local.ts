@@ -1,0 +1,101 @@
+import { seed } from '../model/seed';
+import type { Library, Prefs, ProgressMap } from '../model/types';
+import { DEFAULT_PREFS, SCHEMA_VERSION, type AppData, type StorageAdapter } from './adapter';
+
+export type Migration = (data: unknown) => unknown; // migrates v -> v+1
+
+/** Migration convention: an envelope at version v is upgraded by applying
+ * MIGRATIONS[store][v], [v+1], …, [SCHEMA_VERSION - 1] in order.
+ * The registries are empty at v1. */
+export const MIGRATIONS: Record<'library' | 'progress' | 'prefs', Migration[]> = {
+  library: [],
+  progress: [],
+  prefs: [],
+};
+
+type Store = keyof typeof MIGRATIONS;
+
+const KEYS: Record<Store, string> = {
+  library: 'garnprjon.library',
+  progress: 'garnprjon.progress',
+  prefs: 'garnprjon.prefs',
+};
+
+/** Reads one envelope. Returns the payload, 'missing' when the key is absent,
+ * or 'corrupt' after backing the raw string up (never silently destroy a
+ * knitter's data). */
+function read(store: Store): { kind: 'ok'; data: unknown } | { kind: 'missing' | 'corrupt' } {
+  const raw = localStorage.getItem(KEYS[store]);
+  if (raw === null) return { kind: 'missing' };
+  let env: unknown;
+  try {
+    env = JSON.parse(raw);
+  } catch {
+    backup(store, raw);
+    return { kind: 'corrupt' };
+  }
+  if (
+    typeof env !== 'object' ||
+    env === null ||
+    typeof (env as { v?: unknown }).v !== 'number' ||
+    !('data' in env) ||
+    (env as { v: number }).v > SCHEMA_VERSION
+  ) {
+    backup(store, raw);
+    return { kind: 'corrupt' };
+  }
+  let { v, data } = env as { v: number; data: unknown };
+  for (let i = v; i < SCHEMA_VERSION; i++) {
+    data = MIGRATIONS[store][i](data);
+  }
+  return { kind: 'ok', data };
+}
+
+function backup(store: Store, raw: string): void {
+  try {
+    localStorage.setItem(`${KEYS[store]}.corrupt.${Date.now()}`, raw);
+  } catch {
+    // quota exceeded — nothing more we can do
+  }
+}
+
+function write(store: Store, data: unknown): void {
+  try {
+    localStorage.setItem(KEYS[store], JSON.stringify({ v: SCHEMA_VERSION, data }));
+  } catch {
+    // quota errors must not crash the app
+  }
+}
+
+export class LocalStorageAdapter implements StorageAdapter {
+  async load(): Promise<AppData> {
+    const lib = read('library');
+    const prog = read('progress');
+    const prefs = read('prefs');
+
+    let library: Library;
+    let progress: ProgressMap;
+    if (lib.kind === 'ok') {
+      library = lib.data as Library;
+      progress = prog.kind === 'ok' ? (prog.data as ProgressMap) : {};
+    } else {
+      const s = seed();
+      library = s.library;
+      progress = s.progress;
+      write('library', library);
+      write('progress', progress);
+    }
+    const p = prefs.kind === 'ok' ? (prefs.data as Prefs) : DEFAULT_PREFS;
+    return { library, progress, prefs: p };
+  }
+
+  async saveLibrary(lib: Library): Promise<void> {
+    write('library', lib);
+  }
+  async saveProgress(p: ProgressMap): Promise<void> {
+    write('progress', p);
+  }
+  async savePrefs(p: Prefs): Promise<void> {
+    write('prefs', p);
+  }
+}
