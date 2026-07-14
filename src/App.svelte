@@ -3,6 +3,8 @@
   import type { AppState } from './lib/state/app.svelte';
   import Sidebar from './lib/components/Sidebar.svelte';
   import TrackView from './lib/components/TrackView.svelte';
+  import EditorView from './lib/components/EditorView.svelte';
+  import PasteModal from './lib/components/PasteModal.svelte';
   import Toast from './lib/components/Toast.svelte';
 
   let { app }: { app: AppState } = $props();
@@ -46,9 +48,13 @@
     {#if app.view === 'track'}
       <TrackView />
     {:else}
-      <div></div>
+      <EditorView />
     {/if}
   </div>
+
+  {#if app.pasteOpen}
+    <PasteModal />
+  {/if}
 
   {#if app.toast}
     <Toast />

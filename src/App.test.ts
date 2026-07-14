@@ -30,4 +30,16 @@ describe('app shell', () => {
     await user.click(screen.getAllByRole('button', { name: /^undo$/i })[0]);
     expect(app.activeDone.size).toBe(before);
   });
+
+  it('editor round-trips a pattern rename', async () => {
+    const app = await boot();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: /^edit$/i }));
+    const nameInput = screen.getByPlaceholderText('Pattern name');
+    await user.clear(nameInput);
+    await user.type(nameInput, 'Summer Socks');
+    await user.click(screen.getByRole('button', { name: /done/i }));
+    expect(app.activePattern?.name).toBe('Summer Socks');
+    expect(screen.getByRole('heading', { name: 'Summer Socks' })).toBeInTheDocument();
+  });
 });
