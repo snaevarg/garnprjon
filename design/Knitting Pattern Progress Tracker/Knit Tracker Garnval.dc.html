@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#eff1f5; --card:#ffffff; --mantle:#e6e9ef; --crust:#dce0e8;
+    --line:#ccd0da; --line2:#dce0e8; --ink:#4c4f69; --mut:#6c6f85; --faint:#8c8fa1;
+    --btnbg:#e6e9ef; --track:#ccd0da; --inputbg:#ffffff;
+    --green:#40a02b; --greenbg:rgba(64,160,43,0.12); --ongreen:#ffffff;
+    --dash:#acb0be; --donetext:#8c8fa1;
+    --sidebg:#e6e9ef; --sideline:rgba(76,79,105,0.15); --sidehover:rgba(76,79,105,0.07); --sideactive:rgba(76,79,105,0.10);
+    --toastbg:#4c4f69; --toasttext:#eff1f5;
+    --lift:0 8px 24px rgba(76,79,105,0.18); --shadow:0 4px 16px rgba(76,79,105,0.10);
+  }
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:'Source Sans 3',sans-serif;font-size:17px;line-height:1.5;}
+  *{box-sizing:border-box;}
+  a{color:#179299;} a:hover{color:#0e6b70;}
+  input,textarea,button{transition:background 0.2s cubic-bezier(0.4,0,0.2,1),border-color 0.2s cubic-bezier(0.4,0,0.2,1),box-shadow 0.2s cubic-bezier(0.4,0,0.2,1),color 0.2s cubic-bezier(0.4,0,0.2,1),transform 0.2s cubic-bezier(0.4,0,0.2,1);}
+  input:focus,textarea:focus{outline:none;border-color:#179299 !important;box-shadow:0 0 0 3px rgba(23,146,153,0.22);}
+  :focus-visible{outline:3px solid rgba(23,146,153,0.5);outline-offset:1px;}
+  input[type=number]{font-variant-numeric:tabular-nums;}
+  @keyframes toastIn{from{opacity:0;transform:translate(-50%,12px);}to{opacity:1;transform:translate(-50%,0);}}
+  @keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+  @media (prefers-reduced-motion: reduce){*{transition:none !important;animation:none !important;}}
+</style>
+</helmet>
+<div style="display:flex;height:100vh;overflow:hidden;background:var(--bg);color:var(--ink);">
+
+  <sc-if value="{{ showScrim }}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{ closeSidebar }}" style="position:fixed;inset:0;background:rgba(35,38,52,0.5);z-index:40;animation:fadeIn 0.2s;"></div>
+  </sc-if>
+
+  <div data-screen-label="Pattern library sidebar" style="{{ sidebarStyle }}">
+    <div style="width:292px;display:flex;flex-direction:column;height:100%;">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:18px 18px 12px;">
+        <div style="font-family:Fraunces,serif;font-weight:600;font-size:21px;color:var(--ink);">{{ t.patterns }}</div>
+        <button onClick="{{ closeSidebar }}" style="border:none;background:transparent;color:var(--mut);font-size:18px;cursor:pointer;padding:6px;border-radius:8px;" style-hover="background:var(--sidehover)">✕</button>
+      </div>
+      <div style="flex:1;overflow-y:auto;padding:0 12px;display:flex;flex-direction:column;gap:6px;">
+        <sc-for list="{{ patterns }}" as="p" hint-placeholder-count="2">
+          <div onClick="{{ p.onSelect }}" style="{{ p.itemStyle }}" style-hover="background:var(--sidehover)">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div style="flex:1;min-width:0;">
+                <div style="font-family:Fraunces,serif;font-weight:600;font-size:15.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ p.name }}</div>
+                <div style="font-size:13px;color:var(--mut);margin-top:2px;">{{ p.progLabel }}</div>
+              </div>
+              <button onClick="{{ p.onMenu }}" style="border:none;background:transparent;color:var(--mut);font-size:18px;cursor:pointer;padding:4px 8px;border-radius:8px;" style-hover="background:var(--sideactive)">⋯</button>
+            </div>
+            <div style="height:5px;border-radius:9999px;background:var(--track);margin-top:8px;overflow:hidden;">
+              <div style="{{ p.barStyle }}"></div>
+            </div>
+            <sc-if value="{{ p.menuOpen }}" hint-placeholder-val="{{ false }}">
+              <div style="position:absolute;right:10px;top:44px;z-index:60;background:var(--card);border:2px solid var(--line);border-radius:12px;box-shadow:var(--lift);overflow:hidden;min-width:150px;">
+                <button onClick="{{ p.onRename }}" style="display:block;width:100%;text-align:left;border:none;background:transparent;padding:11px 16px;font-size:15px;color:var(--ink);cursor:pointer;font-family:inherit;" style-hover="background:var(--mantle)">{{ t.rename }}</button>
+                <button onClick="{{ p.onDuplicate }}" style="display:block;width:100%;text-align:left;border:none;background:transparent;padding:11px 16px;font-size:15px;color:var(--ink);cursor:pointer;font-family:inherit;" style-hover="background:var(--mantle)">{{ t.duplicate }}</button>
+                <button onClick="{{ p.onDelete }}" style="display:block;width:100%;text-align:left;border:none;background:transparent;padding:11px 16px;font-size:15px;color:#d20f39;cursor:pointer;font-family:inherit;" style-hover="background:var(--mantle)">{{ t.delete }}</button>
+              </div>
+            </sc-if>
+          </div>
+        </sc-for>
+        <button onClick="{{ onNewPattern }}" style="{{ newPatternStyle }}">{{ t.newPattern }}</button>
+        <button onClick="{{ onImportPdf }}" title="{{ t.pdfSoon }}" style="margin-top:2px;border:2px dashed var(--dash);background:transparent;color:var(--mut);border-radius:12px;padding:11px 12px;font-size:14.5px;font-weight:600;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:8px;" style-hover="background:var(--sidehover)">
+          <span>{{ t.importPdf }}</span>
+          <span style="font-size:10.5px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;background:var(--sideactive);color:var(--mut);border-radius:9999px;padding:2px 8px;">{{ t.soon }}</span>
+        </button>
+      </div>
+      <div style="border-top:1px solid var(--sideline);padding:10px 12px;display:flex;gap:6px;align-items:center;">
+        <sc-for list="{{ langs }}" as="lg" hint-placeholder-count="3">
+          <button onClick="{{ lg.onPick }}" style="{{ lg.style }}">{{ lg.label }}</button>
+        </sc-for>
+        <div style="flex:1;"></div>
+        <button onClick="{{ toggleDark }}" title="{{ t.darkMode }}" style="{{ darkBtnStyle }}">{{ darkIcon }}</button>
+      </div>
+      <div style="border-top:1px solid var(--sideline);padding:12px;position:relative;">
+        <sc-if value="{{ accountMenu }}" hint-placeholder-val="{{ false }}">
+          <div style="position:absolute;left:12px;right:12px;bottom:66px;background:var(--card);border:2px solid var(--line);border-radius:12px;box-shadow:var(--lift);overflow:hidden;z-index:60;">
+            <div style="padding:11px 16px;font-size:13px;color:var(--mut);border-bottom:1px solid var(--line2);">{{ t.signedInAs }}</div>
+            <button onClick="{{ onSignOut }}" style="display:block;width:100%;text-align:left;border:none;background:transparent;padding:11px 16px;font-size:15px;color:var(--ink);cursor:pointer;font-family:inherit;" style-hover="background:var(--mantle)">{{ t.signOut }}</button>
+          </div>
+        </sc-if>
+        <div onClick="{{ onAccount }}" style="display:flex;align-items:center;gap:10px;cursor:pointer;padding:6px;border-radius:10px;" style-hover="background:var(--sidehover)">
+          <div style="{{ avatarStyle }}">AV</div>
+          <div style="flex:1;">
+            <div style="font-weight:700;font-size:14.5px;color:var(--ink);">Astrid Vala</div>
+            <div style="font-size:12.5px;color:var(--mut);">{{ t.freePlan }}</div>
+          </div>
+          <div style="color:var(--mut);font-size:12px;">▾</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="flex:1;display:flex;flex-direction:column;min-width:0;">
+
+    <sc-if value="{{ isTrack }}" hint-placeholder-val="{{ true }}">
+      <div data-screen-label="Tracking view" style="display:flex;flex-direction:column;height:100%;min-height:0;">
+        <div style="background:linear-gradient(135deg,var(--card),var(--mantle));border-bottom:2px solid var(--line2);padding:12px 16px 14px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <button onClick="{{ toggleSidebar }}" style="border:2px solid var(--line);background:var(--btnbg);border-radius:12px;width:42px;height:42px;font-size:17px;cursor:pointer;color:var(--ink);flex-shrink:0;" style-hover="border-color:var(--faint)">☰</button>
+            <div style="flex:1;min-width:0;">
+              <div style="font-family:Fraunces,serif;font-weight:600;font-size:22px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ patName }}</div>
+              <div style="font-size:13.5px;color:var(--mut);margin-top:1px;">{{ patMeta }}</div>
+            </div>
+            <sc-if value="{{ canUndo }}" hint-placeholder-val="{{ false }}">
+              <button onClick="{{ doUndo }}" style="border:2px solid var(--line);background:var(--btnbg);border-radius:12px;padding:9px 14px;font-size:14.5px;font-weight:700;color:var(--ink);cursor:pointer;font-family:inherit;flex-shrink:0;" style-hover="border-color:var(--faint)">↩ {{ t.undo }}</button>
+            </sc-if>
+            <button onClick="{{ openEditor }}" style="{{ editBtnStyle }}" style-hover="transform:translateY(-2px)">{{ t.edit }}</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px;margin-top:12px;">
+            <div style="flex:1;height:8px;border-radius:9999px;background:var(--track);overflow:hidden;">
+              <div style="{{ overallBarStyle }}"></div>
+            </div>
+            <div style="font-size:13.5px;font-weight:700;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums;">{{ overallLabel }}</div>
+          </div>
+        </div>
+
+        <div style="flex:1;overflow-y:auto;padding:16px 14px 130px;">
+          <div style="max-width:680px;margin:0 auto;">
+            <sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ false }}">
+              <div style="text-align:center;padding:60px 20px;color:var(--mut);">
+                <div style="font-family:Fraunces,serif;font-size:21px;font-weight:600;margin-bottom:8px;">{{ t.emptyTitle }}</div>
+                <div style="font-size:16px;margin-bottom:18px;">{{ t.emptyBody }}</div>
+                <button onClick="{{ openEditor }}" style="{{ primaryBtnStyle }}">{{ t.openEditor }}</button>
+              </div>
+            </sc-if>
+            <sc-for list="{{ sections }}" as="sec" hint-placeholder-count="4">
+              <div style="background:linear-gradient(135deg,var(--card),var(--mantle));border:2px solid var(--line);border-radius:16px;margin-bottom:14px;overflow:hidden;box-shadow:var(--shadow);transition:transform 0.2s cubic-bezier(0.4,0,0.2,1),box-shadow 0.2s cubic-bezier(0.4,0,0.2,1);" style-hover="transform:translateY(-2px);box-shadow:var(--lift)">
+                <button onClick="{{ sec.onToggle }}" style="width:100%;border:none;background:transparent;cursor:pointer;padding:14px 16px 13px;font-family:inherit;text-align:left;display:block;">
+                  <div style="display:flex;align-items:center;gap:12px;">
+                    <div style="{{ sec.badgeStyle }}">{{ sec.badge }}</div>
+                    <div style="flex:1;min-width:0;">
+                      <div style="font-family:Fraunces,serif;font-weight:600;font-size:18.5px;line-height:1.3;color:var(--ink);">{{ sec.name }}</div>
+                    </div>
+                    <div style="font-size:13.5px;font-weight:700;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums;">{{ sec.progLabel }}</div>
+                    <div style="color:var(--faint);font-size:13px;width:14px;text-align:center;">{{ sec.chevron }}</div>
+                  </div>
+                  <div style="height:6px;border-radius:9999px;background:var(--track);margin-top:10px;overflow:hidden;">
+                    <div style="{{ sec.barStyle }}"></div>
+                  </div>
+                </button>
+                <sc-if value="{{ sec.expanded }}" hint-placeholder-val="{{ false }}">
+                  <div style="border-top:1px solid var(--line2);">
+                    <sc-for list="{{ sec.rows }}" as="row" hint-placeholder-count="5">
+                      <button onClick="{{ row.onToggle }}" style="{{ row.style }}">
+                        <span style="{{ row.numStyle }}">{{ row.num }}</span>
+                        <span style="{{ row.textStyle }}">{{ row.text }}</span>
+                        <sc-if value="{{ row.isCurrent }}" hint-placeholder-val="{{ false }}">
+                          <span style="{{ row.pillStyle }}">{{ t.current }}</span>
+                        </sc-if>
+                        <sc-if value="{{ row.done }}" hint-placeholder-val="{{ false }}">
+                          <span style="color:var(--green);font-size:16px;align-self:center;">✓</span>
+                        </sc-if>
+                      </button>
+                    </sc-for>
+                  </div>
+                </sc-if>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+
+        <sc-if value="{{ fabOn }}" hint-placeholder-val="{{ true }}">
+          <button onClick="{{ onNextRow }}" style="{{ fabStyle }}" style-hover="transform:translateY(-3px)">
+            <span style="font-size:20px;line-height:1;">✓</span>
+            <span>{{ fabLabel }}</span>
+          </button>
+        </sc-if>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ isEdit }}" hint-placeholder-val="{{ false }}">
+      <div data-screen-label="Pattern editor" style="display:flex;flex-direction:column;height:100%;min-height:0;">
+        <div style="background:linear-gradient(135deg,var(--card),var(--mantle));border-bottom:2px solid var(--line2);padding:12px 16px;display:flex;align-items:center;gap:10px;">
+          <button onClick="{{ closeEditor }}" style="{{ primaryBtnStyle }}">‹ {{ t.done }}</button>
+          <div style="flex:1;font-family:Fraunces,serif;font-weight:600;font-size:20px;">{{ t.editPattern }}</div>
+          <sc-if value="{{ canUndo }}" hint-placeholder-val="{{ false }}">
+            <button onClick="{{ doUndo }}" style="border:2px solid var(--line);background:var(--btnbg);border-radius:12px;padding:9px 14px;font-size:14.5px;font-weight:700;color:var(--ink);cursor:pointer;font-family:inherit;" style-hover="border-color:var(--faint)">↩ {{ t.undo }}</button>
+          </sc-if>
+        </div>
+        <div style="flex:1;overflow-y:auto;padding:16px 14px 80px;">
+          <div style="max-width:680px;margin:0 auto;display:flex;flex-direction:column;gap:14px;">
+            <div style="background:linear-gradient(135deg,var(--card),var(--mantle));border:2px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:var(--shadow);">
+              <input value="{{ edName }}" onChange="{{ onEdName }}" placeholder="{{ t.phName }}" style="width:100%;font-size:20px;font-family:Fraunces,serif;font-weight:600;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--inputbg);color:var(--ink);" />
+              <input value="{{ edSize }}" onChange="{{ onEdSize }}" placeholder="{{ t.phSize }}" style="width:100%;font-size:15.5px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--inputbg);color:var(--ink);font-family:inherit;" />
+              <textarea value="{{ edNotes }}" onChange="{{ onEdNotes }}" placeholder="{{ t.phNotes }}" rows="2" style="width:100%;font-size:15.5px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--inputbg);color:var(--ink);font-family:inherit;resize:vertical;"></textarea>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <button onClick="{{ onAddSection }}" style="{{ primaryBtnStyle }}">{{ t.addSection }}</button>
+              <button onClick="{{ openPaste }}" style="border:2px solid var(--line);background:var(--btnbg);border-radius:12px;padding:10px 16px;font-size:14.5px;font-weight:700;color:var(--ink);cursor:pointer;font-family:inherit;" style-hover="border-color:var(--faint)">{{ t.pasteBtn }}</button>
+            </div>
+            <sc-for list="{{ edSections }}" as="es" hint-placeholder-count="3">
+              <div style="background:linear-gradient(135deg,var(--card),var(--mantle));border:2px solid var(--line);border-radius:16px;padding:14px;box-shadow:var(--shadow);">
+                <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;">
+                  <input value="{{ es.name }}" onChange="{{ es.onName }}" placeholder="{{ t.phSection }}" style="flex:1;min-width:0;font-size:16.5px;font-family:Fraunces,serif;font-weight:600;padding:9px 12px;border:2px solid var(--line);border-radius:12px;background:var(--inputbg);color:var(--ink);" />
+                  <button onClick="{{ es.onUp }}" title="{{ t.moveUp }}" style="{{ iconBtnStyle }}">↑</button>
+                  <button onClick="{{ es.onDown }}" title="{{ t.moveDown }}" style="{{ iconBtnStyle }}">↓</button>
+                  <button onClick="{{ es.onDelete }}" title="{{ t.delete }}" style="{{ iconBtnStyle }}">✕</button>
+                </div>
+                <sc-for list="{{ es.rows }}" as="er" hint-placeholder-count="3">
+                  <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">
+                    <div style="width:26px;flex-shrink:0;text-align:right;font-size:13px;font-weight:700;color:var(--faint);font-variant-numeric:tabular-nums;">{{ er.num }}</div>
+                    <input value="{{ er.text }}" onChange="{{ er.onText }}" placeholder="{{ t.phRow }}" style="flex:1;min-width:0;font-size:15.5px;padding:9px 11px;border:2px solid var(--line);border-radius:10px;background:var(--inputbg);color:var(--ink);font-family:inherit;" />
+                    <button onClick="{{ er.onUp }}" title="{{ t.moveUp }}" style="{{ iconBtnStyle }}">↑</button>
+                    <button onClick="{{ er.onDown }}" title="{{ t.moveDown }}" style="{{ iconBtnStyle }}">↓</button>
+                    <button onClick="{{ er.onDup }}" title="{{ t.dupRow }}" style="{{ iconBtnStyle }}">⧉</button>
+                    <button onClick="{{ er.onDupN }}" title="{{ t.dupRowN }}" style="{{ iconBtnWideStyle }}">×N</button>
+                    <button onClick="{{ er.onDelete }}" title="{{ t.delRow }}" style="{{ iconBtnStyle }}">✕</button>
+                  </div>
+                </sc-for>
+                <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px;">
+                  <button onClick="{{ es.onAddRow }}" style="border:2px dashed var(--dash);background:transparent;border-radius:12px;padding:9px 14px;font-size:14.5px;font-weight:700;color:var(--mut);cursor:pointer;font-family:inherit;" style-hover="background:var(--mantle)">{{ t.addRow }}</button>
+                  <div style="display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mut);flex-wrap:wrap;">
+                    <span>{{ t.repeatRows }}</span>
+                    <input value="{{ es.rx }}" onChange="{{ es.onRx }}" type="number" min="1" style="width:54px;padding:8px 6px;border:2px solid var(--line);border-radius:10px;font-size:14.5px;text-align:center;font-family:inherit;background:var(--inputbg);color:var(--ink);" />
+                    <span>–</span>
+                    <input value="{{ es.ry }}" onChange="{{ es.onRy }}" type="number" min="1" style="width:54px;padding:8px 6px;border:2px solid var(--line);border-radius:10px;font-size:14.5px;text-align:center;font-family:inherit;background:var(--inputbg);color:var(--ink);" />
+                    <input value="{{ es.rn }}" onChange="{{ es.onRn }}" type="number" min="1" placeholder="N" style="width:54px;padding:8px 6px;border:2px solid var(--line);border-radius:10px;font-size:14.5px;text-align:center;font-family:inherit;background:var(--inputbg);color:var(--ink);" />
+                    <span>{{ t.times }}</span>
+                    <button onClick="{{ es.onRepeat }}" style="border:2px solid var(--line);background:var(--btnbg);border-radius:10px;padding:8px 12px;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer;font-family:inherit;" style-hover="border-color:var(--faint)">{{ t.apply }}</button>
+                  </div>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+  </div>
+
+  <sc-if value="{{ pasteOpen }}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{ closePaste }}" style="position:fixed;inset:0;background:rgba(35,38,52,0.55);z-index:80;display:flex;align-items:center;justify-content:center;padding:16px;animation:fadeIn 0.15s;">
+      <div onClick="{{ eatClick }}" style="background:linear-gradient(135deg,var(--card),var(--mantle));border:2px solid var(--line);border-radius:16px;width:100%;max-width:520px;padding:20px;box-shadow:var(--lift);">
+        <div style="font-family:Fraunces,serif;font-weight:600;font-size:20px;margin-bottom:6px;color:var(--ink);">{{ t.pasteTitle }}</div>
+        <div style="font-size:14px;color:var(--mut);margin-bottom:12px;line-height:1.5;">{{ t.pasteHint }}</div>
+        <textarea value="{{ pasteText }}" onChange="{{ onPasteText }}" rows="10" placeholder="Cuff:&#10;Cast on 64 sts&#10;K2, p2 rib to end&#10;Leg:&#10;Knit all sts" style="width:100%;font-size:14px;padding:12px;border:2px solid var(--line);border-radius:12px;background:var(--inputbg);color:var(--ink);font-family:ui-monospace,monospace;resize:vertical;"></textarea>
+        <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px;">
+          <button onClick="{{ closePaste }}" style="border:2px solid var(--line);background:transparent;border-radius:12px;padding:10px 16px;font-size:14.5px;font-weight:700;color:var(--mut);cursor:pointer;font-family:inherit;" style-hover="border-color:var(--faint)">{{ t.cancel }}</button>
+          <button onClick="{{ onImportPaste }}" style="{{ primaryBtnStyle }}">{{ t.import }}</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ toastOn }}" hint-placeholder-val="{{ false }}">
+    <div style="position:fixed;bottom:100px;left:50%;transform:translateX(-50%);z-index:90;display:flex;gap:6px;align-items:center;background:var(--toastbg);color:var(--toasttext);padding:12px 12px 12px 18px;border-radius:12px;box-shadow:var(--lift);animation:toastIn 0.2s;max-width:92vw;">
+      <span style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ toastMsg }}</span>
+      <sc-if value="{{ toastUndo }}" hint-placeholder-val="{{ false }}">
+        <button onClick="{{ doUndo }}" style="{{ toastUndoStyle }}">{{ t.undo }}</button>
+      </sc-if>
+    </div>
+  </sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{
+  &quot;accentColor&quot;: {&quot;editor&quot;: &quot;color&quot;, &quot;default&quot;: &quot;#179299&quot;, &quot;tsType&quot;: &quot;string&quot;, &quot;options&quot;: [&quot;#179299&quot;, &quot;#fe640b&quot;, &quot;#ea76cb&quot;, &quot;#40a02b&quot;], &quot;section&quot;: &quot;Look&quot;},
+  &quot;rowTextSize&quot;: {&quot;editor&quot;: &quot;enum&quot;, &quot;default&quot;: &quot;large&quot;, &quot;options&quot;: [&quot;comfy&quot;, &quot;large&quot;, &quot;extra-large&quot;], &quot;tsType&quot;: &quot;string&quot;, &quot;section&quot;: &quot;Reading&quot;},
+  &quot;doneStyle&quot;: {&quot;editor&quot;: &quot;enum&quot;, &quot;default&quot;: &quot;strikethrough&quot;, &quot;options&quot;: [&quot;strikethrough&quot;, &quot;fade&quot;], &quot;tsType&quot;: &quot;string&quot;, &quot;section&quot;: &quot;Reading&quot;}
+}">
+const I18N = {
+  en: {
+    patterns: 'Patterns', newPattern: '＋ New pattern', importPdf: 'Import PDF', soon: 'soon',
+    signedInAs: 'Signed in as astrid@example.com', signOut: 'Sign out', freePlan: 'Free plan',
+    undo: 'Undo', edit: 'Edit', emptyTitle: 'Nothing to knit yet', emptyBody: 'Add sections and rows to start tracking.',
+    openEditor: 'Open editor', current: 'Current', done: 'Done', editPattern: 'Edit pattern',
+    phName: 'Pattern name', phSize: 'Size (e.g. EU 38–40)', phNotes: 'Notes — yarn, needles, gauge…',
+    phSection: 'Section name', phRow: 'Row instructions',
+    addSection: '＋ Add section', pasteBtn: 'Paste pattern text', addRow: '＋ Add row',
+    repeatRows: 'Repeat rows', times: 'times', apply: 'Apply',
+    pasteTitle: 'Paste pattern text',
+    pasteHint: 'Lines ending with a colon become sections (“Cuff:”). Every other line becomes a row. “Row 3:” prefixes are stripped automatically.',
+    cancel: 'Cancel', import: 'Import', rename: 'Rename', duplicate: 'Duplicate', delete: 'Delete',
+    rows: 'rows', noRows: 'No rows yet', finished: 'Finished ✓', of: 'of', row: 'Row',
+    rowDone: 'done', rowUnmarked: 'unmarked', undone: 'Undone',
+    patDup: 'Pattern duplicated', patDel: 'Pattern deleted', secDel: 'Section deleted', rowDel: 'Row deleted',
+    addedRows: 'Added {n} rows', addedCopies: 'Added {n} copies',
+    pdfSoon: 'PDF import coming soon', mockSignin: 'Sign-in is mocked in this prototype',
+    nothingImport: 'Nothing to import', invalidRange: 'Enter a valid row range and count',
+    imported: 'Imported {s} sections, {n} rows',
+    promptCopies: 'How many copies of row {r}?',
+    confirmDelPat: 'Delete “{name}”? This can be undone with Undo.',
+    confirmDelSec: 'Delete section “{name}” and its {n} rows?',
+    moveUp: 'Move up', moveDown: 'Move down', dupRow: 'Duplicate row', dupRowN: 'Duplicate row × N', delRow: 'Delete row',
+    noPattern: 'No pattern', createToStart: 'Create a pattern to get started',
+    untitled: 'Untitled pattern', newSection: 'New section', copySuffix: ' (copy)', importedSec: 'Imported',
+    darkMode: 'Dark mode'
+  },
+  is: {
+    patterns: 'Uppskriftir', newPattern: '＋ Ný uppskrift', importPdf: 'Flytja inn PDF', soon: 'væntanlegt',
+    signedInAs: 'Innskráð sem astrid@example.com', signOut: 'Skrá út', freePlan: 'Frí áskrift',
+    undo: 'Afturkalla', edit: 'Breyta', emptyTitle: 'Ekkert að prjóna enn', emptyBody: 'Bættu við köflum og umferðum til að byrja.',
+    openEditor: 'Opna ritil', current: 'Núverandi', done: 'Lokið', editPattern: 'Breyta uppskrift',
+    phName: 'Heiti uppskriftar', phSize: 'Stærð (t.d. EU 38–40)', phNotes: 'Athugasemdir — garn, prjónar, prjónfesta…',
+    phSection: 'Heiti kafla', phRow: 'Leiðbeiningar umferðar',
+    addSection: '＋ Bæta við kafla', pasteBtn: 'Líma uppskriftartexta', addRow: '＋ Bæta við umferð',
+    repeatRows: 'Endurtaka umferðir', times: 'sinnum', apply: 'Beita',
+    pasteTitle: 'Líma uppskriftartexta',
+    pasteHint: 'Línur sem enda á tvípunkti verða kaflar („Stroff:“). Aðrar línur verða umferðir. „Umferð 3:“ forskeyti eru fjarlægð sjálfkrafa.',
+    cancel: 'Hætta við', import: 'Flytja inn', rename: 'Endurnefna', duplicate: 'Afrita', delete: 'Eyða',
+    rows: 'umferðir', noRows: 'Engar umferðir enn', finished: 'Lokið ✓', of: 'af', row: 'Umferð',
+    rowDone: 'lokið', rowUnmarked: 'afmerkt', undone: 'Afturkallað',
+    patDup: 'Uppskrift afrituð', patDel: 'Uppskrift eytt', secDel: 'Kafla eytt', rowDel: 'Umferð eytt',
+    addedRows: 'Bætti við {n} umferðum', addedCopies: 'Bætti við {n} afritum',
+    pdfSoon: 'PDF-innflutningur væntanlegur', mockSignin: 'Innskráning er sýndargerð í þessari frumgerð',
+    nothingImport: 'Ekkert til að flytja inn', invalidRange: 'Sláðu inn gilt bil og fjölda',
+    imported: 'Flutti inn {s} kafla, {n} umferðir',
+    promptCopies: 'Hversu mörg afrit af umferð {r}?',
+    confirmDelPat: 'Eyða „{name}“? Hægt er að afturkalla.',
+    confirmDelSec: 'Eyða kaflanum „{name}“ og {n} umferðum hans?',
+    moveUp: 'Færa upp', moveDown: 'Færa niður', dupRow: 'Afrita umferð', dupRowN: 'Afrita umferð × N', delRow: 'Eyða umferð',
+    noPattern: 'Engin uppskrift', createToStart: 'Búðu til uppskrift til að byrja',
+    untitled: 'Ónefnd uppskrift', newSection: 'Nýr kafli', copySuffix: ' (afrit)', importedSec: 'Innflutt',
+    darkMode: 'Dökk stilling'
+  },
+  pl: {
+    patterns: 'Wzory', newPattern: '＋ Nowy wzór', importPdf: 'Importuj PDF', soon: 'wkrótce',
+    signedInAs: 'Zalogowano jako astrid@example.com', signOut: 'Wyloguj się', freePlan: 'Plan darmowy',
+    undo: 'Cofnij', edit: 'Edytuj', emptyTitle: 'Nie ma jeszcze nic do dziergania', emptyBody: 'Dodaj sekcje i rzędy, aby zacząć.',
+    openEditor: 'Otwórz edytor', current: 'Bieżący', done: 'Gotowe', editPattern: 'Edytuj wzór',
+    phName: 'Nazwa wzoru', phSize: 'Rozmiar (np. EU 38–40)', phNotes: 'Notatki — włóczka, druty, próbka…',
+    phSection: 'Nazwa sekcji', phRow: 'Instrukcje rzędu',
+    addSection: '＋ Dodaj sekcję', pasteBtn: 'Wklej tekst wzoru', addRow: '＋ Dodaj rząd',
+    repeatRows: 'Powtórz rzędy', times: 'razy', apply: 'Zastosuj',
+    pasteTitle: 'Wklej tekst wzoru',
+    pasteHint: 'Linie kończące się dwukropkiem stają się sekcjami („Ściągacz:”). Pozostałe linie stają się rzędami. Przedrostki „Rząd 3:” są usuwane automatycznie.',
+    cancel: 'Anuluj', import: 'Importuj', rename: 'Zmień nazwę', duplicate: 'Duplikuj', delete: 'Usuń',
+    rows: 'rzędów', noRows: 'Brak rzędów', finished: 'Ukończono ✓', of: 'z', row: 'Rząd',
+    rowDone: 'ukończony', rowUnmarked: 'odznaczony', undone: 'Cofnięto',
+    patDup: 'Wzór zduplikowany', patDel: 'Wzór usunięty', secDel: 'Sekcja usunięta', rowDel: 'Rząd usunięty',
+    addedRows: 'Dodano {n} rzędów', addedCopies: 'Dodano {n} kopii',
+    pdfSoon: 'Import PDF już wkrótce', mockSignin: 'Logowanie jest atrapą w tym prototypie',
+    nothingImport: 'Nie ma nic do zaimportowania', invalidRange: 'Podaj prawidłowy zakres i liczbę',
+    imported: 'Zaimportowano {s} sekcji, {n} rzędów',
+    promptCopies: 'Ile kopii rzędu {r}?',
+    confirmDelPat: 'Usunąć „{name}”? Można to cofnąć.',
+    confirmDelSec: 'Usunąć sekcję „{name}” i jej {n} rzędów?',
+    moveUp: 'Przenieś w górę', moveDown: 'Przenieś w dół', dupRow: 'Duplikuj rząd', dupRowN: 'Duplikuj rząd × N', delRow: 'Usuń rząd',
+    noPattern: 'Brak wzoru', createToStart: 'Utwórz wzór, aby zacząć',
+    untitled: 'Wzór bez nazwy', newSection: 'Nowa sekcja', copySuffix: ' (kopia)', importedSec: 'Zaimportowane',
+    darkMode: 'Tryb ciemny'
+  }
+};
+
+// Catppuccin — Latte (light) / Frappé (dark), semantic layer
+const THEMES = {
+  light: {
+    '--bg': '#eff1f5', '--card': '#ffffff', '--mantle': '#e6e9ef', '--crust': '#dce0e8',
+    '--line': '#ccd0da', '--line2': '#dce0e8', '--ink': '#4c4f69', '--mut': '#6c6f85', '--faint': '#8c8fa1',
+    '--btnbg': '#e6e9ef', '--track': '#ccd0da', '--inputbg': '#ffffff',
+    '--green': '#40a02b', '--greenbg': 'rgba(64,160,43,0.12)', '--ongreen': '#ffffff',
+    '--dash': '#acb0be', '--donetext': '#8c8fa1',
+    '--sidebg': '#e6e9ef', '--sideline': 'rgba(76,79,105,0.15)', '--sidehover': 'rgba(76,79,105,0.07)', '--sideactive': 'rgba(76,79,105,0.10)',
+    '--toastbg': '#4c4f69', '--toasttext': '#eff1f5',
+    '--lift': '0 8px 24px rgba(76,79,105,0.18)', '--shadow': '0 4px 16px rgba(76,79,105,0.10)'
+  },
+  dark: {
+    '--bg': '#303446', '--card': '#414559', '--mantle': '#3b3f52', '--crust': '#232634',
+    '--line': '#51576d', '--line2': '#494e63', '--ink': '#c6d0f5', '--mut': '#a5adce', '--faint': '#838ba7',
+    '--btnbg': '#51576d', '--track': '#51576d', '--inputbg': '#292c3c',
+    '--green': '#a6d189', '--greenbg': 'rgba(166,209,137,0.16)', '--ongreen': '#232634',
+    '--dash': '#626880', '--donetext': '#838ba7',
+    '--sidebg': '#292c3c', '--sideline': 'rgba(198,208,245,0.10)', '--sidehover': 'rgba(198,208,245,0.06)', '--sideactive': 'rgba(198,208,245,0.10)',
+    '--toastbg': '#232634', '--toasttext': '#c6d0f5',
+    '--lift': '0 8px 24px rgba(0,0,0,0.4)', '--shadow': '0 4px 16px rgba(0,0,0,0.25)'
+  }
+};
+
+// Latte accent hex → Frappé counterpart
+const ACCENT_DARK = {
+  '#179299': '#81c8be', // teal
+  '#fe640b': '#ef9f76', // peach
+  '#ea76cb': '#f4b8e4', // pink
+  '#40a02b': '#a6d189'  // green
+};
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.KEY = 'knitTracker.v1';
+    this.PREFS = 'knitTracker.prefs.v1';
+    this.undoStack = [];
+    this.toastTimer = null;
+    let prefs = { lang: 'en', dark: false };
+    try {
+      const raw = localStorage.getItem(this.PREFS);
+      if (raw) { const p = JSON.parse(raw); if (p) prefs = Object.assign(prefs, p); }
+    } catch (e) {}
+    this.state = {
+      data: this.load(),
+      view: 'track',
+      sidebarOpen: false,
+      isWide: false,
+      expanded: {},
+      menuFor: null,
+      accountMenu: false,
+      toast: null,
+      pasteOpen: false,
+      pasteText: '',
+      repeatInputs: {},
+      lang: I18N[prefs.lang] ? prefs.lang : 'en',
+      dark: !!prefs.dark
+    };
+  }
+
+  uid() { return Math.random().toString(36).slice(2, 10); }
+
+  load() {
+    try {
+      const raw = localStorage.getItem(this.KEY);
+      if (raw) { const d = JSON.parse(raw); if (d && Array.isArray(d.patterns)) return d; }
+    } catch (e) {}
+    return this.seed();
+  }
+  save(data) { try { localStorage.setItem(this.KEY, JSON.stringify(data)); } catch (e) {} }
+  savePrefs() { try { localStorage.setItem(this.PREFS, JSON.stringify({ lang: this.state.lang, dark: this.state.dark })); } catch (e) {} }
+
+  applyTheme() {
+    const vars = THEMES[this.state.dark ? 'dark' : 'light'];
+    const el = document.documentElement;
+    Object.keys(vars).forEach(k => el.style.setProperty(k, vars[k]));
+  }
+
+  seed() {
+    const uid = () => this.uid();
+    const rows = arr => arr.map(p => ({ id: uid(), text: p[0], done: !!p[1] }));
+    const rep = (t, n, doneN) => Array.from({ length: n }, (_, i) => [t, i < (doneN || 0)]);
+    const alt = (a, b, n, doneN) => Array.from({ length: n }, (_, i) => [i % 2 === 0 ? a : b, i < (doneN || 0)]);
+    const sec = (name, rs) => ({ id: uid(), name, rows: rows(rs) });
+    const sock = {
+      id: uid(), name: 'Winter Socks', size: 'EU 38–40',
+      notes: 'Fingering weight wool · US 1 (2.25 mm) DPNs · 64 sts',
+      sections: [
+        sec('Cuff', [['Cast on 64 sts; join to work in the round', 1]].concat(rep('K2, p2 rib to end of round', 11, 11))),
+        sec('Leg', rep('Knit all sts', 24, 18)),
+        sec('Heel flap', alt('Sl1, k1; repeat across 32 heel sts', 'Sl1, purl to end', 16, 0)),
+        sec('Heel turn', [['Sl1, k17, ssk, k1, turn', 0], ['Sl1, p6, p2tog, p1, turn', 0]].concat(alt('Sl1, knit to 1 st before gap, ssk, k1, turn', 'Sl1, purl to 1 st before gap, p2tog, p1, turn', 8, 0))),
+        sec('Gusset', [['Pick up 16 sts along heel flap; knit across instep', 0]].concat(alt('Knit to 3 sts before gap, k2tog, k1; knit instep; k1, ssk, knit to end', 'Knit all sts', 13, 0))),
+        sec('Foot', rep('Knit all sts', 30, 0)),
+        sec('Toe', alt('Decrease rnd: k1, ssk, knit to 3 sts before marker, k2tog, k1 — twice', 'Knit all sts', 11, 0).concat([['Graft remaining sts with Kitchener stitch', 0]]))
+      ]
+    };
+    const hat = {
+      id: uid(), name: 'Chunky Ribbed Beanie', size: 'Adult M (56 cm)',
+      notes: 'Bulky wool · US 10 (6 mm) circulars · 72 sts',
+      sections: [
+        sec('Brim', [['Cast on 72 sts; join in the round', 1]].concat(rep('K2, p2 rib to end', 7, 7))),
+        sec('Body', rep('Knit all sts', 22, 6)),
+        sec('Crown', [
+          ['K7, k2tog; repeat to end (64 sts)', 0], ['Knit all sts', 0],
+          ['K6, k2tog; repeat to end (56 sts)', 0], ['Knit all sts', 0],
+          ['K5, k2tog; repeat to end (48 sts)', 0], ['K4, k2tog; repeat to end (40 sts)', 0],
+          ['K3, k2tog; repeat to end (32 sts)', 0], ['K2, k2tog; repeat to end (24 sts)', 0],
+          ['K1, k2tog; repeat to end (16 sts)', 0], ['K2tog to end (8 sts)', 0],
+          ['Break yarn, thread through remaining sts, cinch closed', 0]
+        ])
+      ]
+    };
+    return { patterns: [sock, hat], activeId: sock.id };
+  }
+
+  componentDidMount() {
+    this.applyTheme();
+    this.mq = window.matchMedia('(min-width: 900px)');
+    this.onMq = () => this.setState({ isWide: this.mq.matches });
+    this.mq.addEventListener('change', this.onMq);
+    this.setState({ isWide: this.mq.matches, sidebarOpen: this.mq.matches });
+    this.onDocClick = () => {
+      if (this.state.menuFor || this.state.accountMenu) this.setState({ menuFor: null, accountMenu: false });
+    };
+    document.addEventListener('click', this.onDocClick);
+  }
+  componentWillUnmount() {
+    if (this.mq) this.mq.removeEventListener('change', this.onMq);
+    document.removeEventListener('click', this.onDocClick);
+    clearTimeout(this.toastTimer);
+  }
+
+  fmt(s, vals) { let out = s; Object.keys(vals).forEach(k => { out = out.split('{' + k + '}').join(vals[k]); }); return out; }
+
+  activePattern(data) {
+    const d = data || this.state.data;
+    return d.patterns.find(p => p.id === d.activeId) || d.patterns[0] || null;
+  }
+  totals(p) {
+    let done = 0, total = 0;
+    (p.sections || []).forEach(s => s.rows.forEach(r => { total++; if (r.done) done++; }));
+    return { done, total, pct: total ? Math.round(done / total * 100) : 0 };
+  }
+  currentPos(p) {
+    if (!p) return null;
+    for (let si = 0; si < p.sections.length; si++) {
+      const s = p.sections[si];
+      for (let ri = 0; ri < s.rows.length; ri++) if (!s.rows[ri].done) return { si, ri, secId: s.id, rowId: s.rows[ri].id };
+    }
+    return null;
+  }
+
+  mutate(fn, opts) {
+    opts = opts || {};
+    const snap = JSON.stringify(this.state.data);
+    const data = JSON.parse(snap);
+    if (fn(data) === false) return;
+    if (opts.undoable !== false) {
+      this.undoStack.push(snap);
+      if (this.undoStack.length > 40) this.undoStack.shift();
+    }
+    this.save(data);
+    this.setState({ data });
+  }
+  showToast(msg, undoable) {
+    clearTimeout(this.toastTimer);
+    this.setState({ toast: { msg, undoable: !!undoable } });
+    this.toastTimer = setTimeout(() => this.setState({ toast: null }), 4000);
+  }
+  doUndo = () => {
+    const snap = this.undoStack.pop();
+    if (!snap) return;
+    const data = JSON.parse(snap);
+    this.save(data);
+    this.setState({ data });
+    this.showToast(I18N[this.state.lang].undone, false);
+  };
+
+  parsePaste(text) {
+    const uid = () => this.uid();
+    const L = I18N[this.state.lang];
+    const secs = []; let cur = null;
+    text.split(/\r?\n/).forEach(line => {
+      line = line.trim();
+      if (!line) return;
+      const m = line.match(/^([^:]{1,48}):\s*$/);
+      if (m) { cur = { id: uid(), name: m[1].trim(), rows: [] }; secs.push(cur); return; }
+      if (!cur) { cur = { id: uid(), name: L.importedSec, rows: [] }; secs.push(cur); }
+      const t = line.replace(/^(row|umfer\u00f0|rz\u0105d)\s*\d+\s*[:.)\-]?\s*/i, '');
+      cur.rows.push({ id: uid(), text: t || line, done: false });
+    });
+    return secs;
+  }
+
+  renderVals() {
+    const st = this.state;
+    const d = st.data;
+    const t = I18N[st.lang];
+    const accentLight = this.props.accentColor ?? '#179299';
+    const accent = st.dark ? (ACCENT_DARK[accentLight.toLowerCase()] || accentLight) : accentLight;
+    const onAccent = st.dark ? '#232634' : '#ffffff';
+    const glow = accent + (st.dark ? '44' : '55');
+    const sizeMap = { 'comfy': 16, 'large': 18, 'extra-large': 21 };
+    const rowFs = sizeMap[this.props.rowTextSize ?? 'large'] || 18;
+    const doneMode = this.props.doneStyle ?? 'strikethrough';
+    const uid = () => this.uid();
+    const pat = this.activePattern();
+    const pos = this.currentPos(pat);
+    const tot = pat ? this.totals(pat) : { done: 0, total: 0, pct: 0 };
+    const wide = st.isWide, open = st.sidebarOpen;
+
+    const sidebarStyle = wide
+      ? { width: open ? '292px' : '0px', overflow: 'hidden', flexShrink: 0, background: 'var(--sidebg)', borderRight: open ? '2px solid var(--line2)' : 'none', transition: 'width 0.25s ease' }
+      : { position: 'fixed', top: 0, bottom: 0, left: 0, width: '292px', zIndex: 50, background: 'var(--sidebg)', transform: open ? 'translateX(0)' : 'translateX(-102%)', transition: 'transform 0.25s ease', boxShadow: open ? '0 0 40px rgba(35,38,52,0.4)' : 'none' };
+
+    const primaryBtnStyle = { border: 'none', background: accent, color: onAccent, borderRadius: '12px', padding: '10px 18px', fontSize: '14.5px', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 3px 12px ' + accent + '44' };
+    const iconBtnStyle = { width: '34px', height: '38px', flexShrink: 0, border: '2px solid var(--line)', background: 'var(--btnbg)', borderRadius: '10px', cursor: 'pointer', color: 'var(--mut)', fontSize: '14px', padding: 0, fontFamily: 'inherit' };
+    const iconBtnWideStyle = Object.assign({}, iconBtnStyle, { width: '40px', fontWeight: 700, fontSize: '12.5px' });
+
+    const closeSidebar = () => this.setState({ sidebarOpen: false });
+    const selectPattern = id => {
+      this.mutate(dd => { dd.activeId = id; }, { undoable: false });
+      this.setState({ view: 'track', expanded: {}, menuFor: null, sidebarOpen: wide });
+    };
+
+    const langs = ['en', 'is', 'pl'].map(code => ({
+      key: code,
+      label: code === 'en' ? 'EN' : code === 'is' ? 'ÍS' : 'PL',
+      style: {
+        border: 'none', borderRadius: '9999px', padding: '7px 12px', fontSize: '12.5px', fontWeight: 700,
+        cursor: 'pointer', fontFamily: 'inherit', letterSpacing: '0.04em',
+        background: st.lang === code ? 'var(--sideactive)' : 'transparent',
+        color: st.lang === code ? 'var(--ink)' : 'var(--mut)'
+      },
+      onPick: () => this.setState({ lang: code }, () => this.savePrefs())
+    }));
+
+    const patterns = d.patterns.map(p => {
+      const pt = this.totals(p);
+      const active = pat && p.id === pat.id;
+      return {
+        key: p.id,
+        name: p.name,
+        progLabel: pt.total ? (pt.done === pt.total ? t.finished : pt.done + '/' + pt.total + ' ' + t.rows) : t.noRows,
+        itemStyle: { position: 'relative', padding: '10px 12px', borderRadius: '12px', cursor: 'pointer', background: active ? 'var(--sideactive)' : 'transparent', border: active ? '2px solid ' + accent : '2px solid transparent' },
+        barStyle: { height: '100%', width: pt.pct + '%', background: pt.done === pt.total && pt.total ? 'var(--green)' : accent, borderRadius: '9999px' },
+        menuOpen: st.menuFor === p.id,
+        onSelect: () => selectPattern(p.id),
+        onMenu: e => { e.stopPropagation(); this.setState({ menuFor: st.menuFor === p.id ? null : p.id, accountMenu: false }); },
+        onRename: e => {
+          e.stopPropagation();
+          const n = window.prompt(t.phName, p.name);
+          this.setState({ menuFor: null });
+          if (n && n.trim()) this.mutate(dd => { dd.patterns.find(x => x.id === p.id).name = n.trim(); });
+        },
+        onDuplicate: e => {
+          e.stopPropagation();
+          this.setState({ menuFor: null });
+          this.mutate(dd => {
+            const src = dd.patterns.find(x => x.id === p.id);
+            const copy = JSON.parse(JSON.stringify(src));
+            copy.id = uid(); copy.name = src.name + t.copySuffix;
+            copy.sections.forEach(s => { s.id = uid(); s.rows.forEach(r => { r.id = uid(); }); });
+            dd.patterns.splice(dd.patterns.indexOf(src) + 1, 0, copy);
+          });
+          this.showToast(t.patDup, true);
+        },
+        onDelete: e => {
+          e.stopPropagation();
+          this.setState({ menuFor: null });
+          if (!window.confirm(this.fmt(t.confirmDelPat, { name: p.name }))) return;
+          this.mutate(dd => {
+            dd.patterns = dd.patterns.filter(x => x.id !== p.id);
+            if (dd.activeId === p.id) dd.activeId = dd.patterns.length ? dd.patterns[0].id : null;
+          });
+          this.showToast(t.patDel, true);
+        }
+      };
+    });
+
+    const sections = (pat ? pat.sections : []).map((s, si) => {
+      let done = 0;
+      s.rows.forEach(r => { if (r.done) done++; });
+      const total = s.rows.length;
+      const complete = total > 0 && done === total;
+      const isCurSec = pos && pos.si === si;
+      const expanded = st.expanded[s.id] !== undefined ? st.expanded[s.id] : !!isCurSec;
+      return {
+        key: s.id, name: s.name,
+        progLabel: done + '/' + total + ' ' + t.rows,
+        chevron: expanded ? '▾' : '▸',
+        expanded,
+        badge: complete ? '✓' : '',
+        badgeStyle: {
+          width: '30px', height: '30px', borderRadius: '9999px', flexShrink: 0,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          fontSize: '15px', fontWeight: 700,
+          background: complete ? 'var(--green)' : (isCurSec ? accent + '22' : 'var(--track)'),
+          color: complete ? 'var(--ongreen)' : (isCurSec ? accent : 'var(--dash)'),
+          border: isCurSec && !complete ? '2px solid ' + accent : 'none',
+          boxShadow: isCurSec && !complete ? '0 0 12px ' + glow : 'none'
+        },
+        barStyle: { height: '100%', width: (total ? Math.round(done / total * 100) : 0) + '%', background: complete ? 'var(--green)' : accent, borderRadius: '9999px', transition: 'width 0.3s ease' },
+        onToggle: () => this.setState({ expanded: Object.assign({}, st.expanded, { [s.id]: !expanded }) }),
+        rows: s.rows.map((r, ri) => {
+          const isCur = pos && pos.si === si && pos.ri === ri;
+          return {
+            key: r.id,
+            num: ri + 1,
+            text: r.text,
+            done: r.done,
+            isCurrent: !!isCur,
+            style: {
+              display: 'flex', alignItems: 'flex-start', gap: '12px', width: '100%', textAlign: 'left',
+              padding: '14px 16px', minHeight: '56px', border: 'none',
+              borderBottom: '1px solid var(--line2)', cursor: isCur ? 'pointer' : 'default', fontFamily: 'inherit',
+              background: isCur ? accent + '14' : 'transparent',
+              boxShadow: isCur ? 'inset 0 0 0 2px ' + accent : 'none'
+            },
+            numStyle: {
+              minWidth: '40px', height: '28px', borderRadius: '9999px', flexShrink: 0,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              fontSize: '13px', fontWeight: 700, marginTop: '1px', fontVariantNumeric: 'tabular-nums',
+              background: r.done ? 'var(--greenbg)' : (isCur ? accent : 'var(--track)'),
+              color: r.done ? 'var(--green)' : (isCur ? onAccent : 'var(--mut)')
+            },
+            textStyle: {
+              flex: 1, fontSize: rowFs + 'px', lineHeight: 1.5,
+              color: r.done ? 'var(--donetext)' : 'var(--ink)',
+              textDecoration: r.done && doneMode === 'strikethrough' ? 'line-through' : 'none',
+              opacity: r.done && doneMode === 'fade' ? 0.45 : 1,
+              fontWeight: isCur ? 700 : 400,
+              alignSelf: 'center'
+            },
+            pillStyle: { fontSize: '11.5px', fontWeight: 700, color: onAccent, background: accent, borderRadius: '9999px', padding: '4px 10px', alignSelf: 'center', letterSpacing: '0.05em', textTransform: 'uppercase', flexShrink: 0, boxShadow: '0 0 12px ' + glow },
+            onToggle: isCur ? () => {
+              this.mutate(dd => {
+                dd.patterns.find(x => x.id === pat.id).sections[si].rows[ri].done = true;
+              });
+              this.showToast(s.name + ' · ' + t.row + ' ' + (ri + 1) + ' ' + t.rowDone, true);
+            } : undefined
+          };
+        })
+      };
+    });
+
+    const onNextRow = () => {
+      if (!pos) return;
+      this.mutate(dd => {
+        dd.patterns.find(x => x.id === pat.id).sections[pos.si].rows[pos.ri].done = true;
+      });
+      this.showToast(pat.sections[pos.si].name + ' · ' + t.row + ' ' + (pos.ri + 1) + ' ' + t.rowDone, true);
+    };
+
+    const setRepeat = (secId, k, v) => {
+      const cur = Object.assign({}, st.repeatInputs[secId] || {});
+      cur[k] = v;
+      this.setState({ repeatInputs: Object.assign({}, st.repeatInputs, { [secId]: cur }) });
+    };
+
+    const edSections = (pat ? pat.sections : []).map((s, si) => {
+      const rv = st.repeatInputs[s.id] || {};
+      const secOp = fn => this.mutate(dd => fn(dd.patterns.find(x => x.id === pat.id).sections[si], dd.patterns.find(x => x.id === pat.id)));
+      return {
+        key: s.id,
+        name: s.name,
+        rx: rv.x || '', ry: rv.y || '', rn: rv.n || '',
+        onRx: e => setRepeat(s.id, 'x', e.target.value),
+        onRy: e => setRepeat(s.id, 'y', e.target.value),
+        onRn: e => setRepeat(s.id, 'n', e.target.value),
+        onName: e => this.mutate(dd => { dd.patterns.find(x => x.id === pat.id).sections[si].name = e.target.value; }, { undoable: false }),
+        onUp: () => { if (si === 0) return; this.mutate(dd => { const arr = dd.patterns.find(x => x.id === pat.id).sections; const tmp = arr[si - 1]; arr[si - 1] = arr[si]; arr[si] = tmp; }); },
+        onDown: () => { if (si >= pat.sections.length - 1) return; this.mutate(dd => { const arr = dd.patterns.find(x => x.id === pat.id).sections; const tmp = arr[si + 1]; arr[si + 1] = arr[si]; arr[si] = tmp; }); },
+        onDelete: () => {
+          if (s.rows.length && !window.confirm(this.fmt(t.confirmDelSec, { name: s.name, n: s.rows.length }))) return;
+          secOp((sec, p) => { p.sections.splice(si, 1); });
+          this.showToast(t.secDel, true);
+        },
+        onAddRow: () => secOp(sec => { sec.rows.push({ id: uid(), text: '', done: false }); }),
+        onRepeat: () => {
+          const x = parseInt(rv.x, 10), y = parseInt(rv.y, 10), n = parseInt(rv.n, 10);
+          if (!x || !y || !n || x < 1 || y < x || y > s.rows.length || n < 1) { this.showToast(t.invalidRange, false); return; }
+          secOp(sec => {
+            const block = sec.rows.slice(x - 1, y);
+            const copies = [];
+            for (let i = 0; i < n; i++) block.forEach(r => copies.push({ id: uid(), text: r.text, done: false }));
+            sec.rows.splice(y, 0, ...copies);
+          });
+          this.showToast(this.fmt(t.addedRows, { n: n * (y - x + 1) }), true);
+        },
+        rows: s.rows.map((r, ri) => ({
+          key: r.id,
+          num: ri + 1,
+          text: r.text,
+          onText: e => this.mutate(dd => { dd.patterns.find(x => x.id === pat.id).sections[si].rows[ri].text = e.target.value; }, { undoable: false }),
+          onUp: () => { if (ri === 0) return; secOp(sec => { const tmp = sec.rows[ri - 1]; sec.rows[ri - 1] = sec.rows[ri]; sec.rows[ri] = tmp; }); },
+          onDown: () => { if (ri >= s.rows.length - 1) return; secOp(sec => { const tmp = sec.rows[ri + 1]; sec.rows[ri + 1] = sec.rows[ri]; sec.rows[ri] = tmp; }); },
+          onDup: () => secOp(sec => { sec.rows.splice(ri + 1, 0, { id: uid(), text: r.text, done: false }); }),
+          onDupN: () => {
+            const n = parseInt(window.prompt(this.fmt(t.promptCopies, { r: ri + 1 }), '4'), 10);
+            if (!n || n < 1) return;
+            secOp(sec => {
+              const copies = Array.from({ length: n }, () => ({ id: uid(), text: r.text, done: false }));
+              sec.rows.splice(ri + 1, 0, ...copies);
+            });
+            this.showToast(this.fmt(t.addedCopies, { n }), true);
+          },
+          onDelete: () => { secOp(sec => { sec.rows.splice(ri, 1); }); this.showToast(t.rowDel, true); }
+        }))
+      };
+    });
+
+    return {
+      t,
+      langs,
+      toggleDark: () => this.setState({ dark: !st.dark }, () => { this.savePrefs(); this.applyTheme(); }),
+      darkIcon: st.dark ? '☀' : '☾',
+      darkBtnStyle: { border: '2px solid var(--sideline)', background: st.dark ? 'var(--sideactive)' : 'transparent', color: 'var(--ink)', borderRadius: '9999px', padding: '6px 13px', fontSize: '15px', cursor: 'pointer', fontFamily: 'inherit' },
+
+      sidebarStyle,
+      showScrim: !wide && open,
+      closeSidebar,
+      toggleSidebar: () => this.setState({ sidebarOpen: !open }),
+      avatarStyle: { width: '36px', height: '36px', borderRadius: '9999px', background: accent, color: onAccent, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '14px', flexShrink: 0, boxShadow: '0 0 10px ' + glow },
+      accountMenu: st.accountMenu,
+      onAccount: e => { e.stopPropagation(); this.setState({ accountMenu: !st.accountMenu, menuFor: null }); },
+      onSignOut: e => { e.stopPropagation(); this.setState({ accountMenu: false }); this.showToast(t.mockSignin, false); },
+      onImportPdf: () => this.showToast(t.pdfSoon, false),
+      newPatternStyle: Object.assign({}, primaryBtnStyle, { marginTop: '6px' }),
+      onNewPattern: () => {
+        const id = uid();
+        this.mutate(dd => {
+          dd.patterns.push({ id, name: t.untitled, size: '', notes: '', sections: [{ id: uid(), name: t.newSection, rows: [] }] });
+          dd.activeId = id;
+        });
+        this.setState({ view: 'edit', sidebarOpen: wide, expanded: {} });
+      },
+
+      patterns,
+
+      isTrack: st.view === 'track',
+      isEdit: st.view === 'edit',
+      patName: pat ? pat.name : t.noPattern,
+      patMeta: pat ? [pat.size, pat.notes].filter(Boolean).join(' · ') : t.createToStart,
+      overallBarStyle: { height: '100%', width: tot.pct + '%', background: tot.total && tot.done === tot.total ? 'var(--green)' : 'linear-gradient(90deg, ' + accent + ', ' + accent + 'cc)', borderRadius: '9999px', transition: 'width 0.3s ease' },
+      overallLabel: tot.total ? (tot.done === tot.total ? t.finished : tot.done + ' ' + t.of + ' ' + tot.total + ' ' + t.rows + ' · ' + tot.pct + '%') : '—',
+      isEmpty: !pat || tot.total === 0,
+      sections,
+      canUndo: this.undoStack.length > 0,
+      doUndo: this.doUndo,
+      openEditor: () => this.setState({ view: 'edit' }),
+      closeEditor: () => this.setState({ view: 'track' }),
+      editBtnStyle: Object.assign({}, primaryBtnStyle, { flexShrink: 0, padding: '9px 16px' }),
+      primaryBtnStyle,
+      iconBtnStyle,
+      iconBtnWideStyle,
+
+      fabOn: st.view === 'track' && !!pos,
+      fabLabel: pos ? t.row + ' ' + (pos.ri + 1) + ' ' + t.rowDone : '',
+      fabStyle: { position: 'fixed', right: '20px', bottom: '24px', zIndex: 45, display: 'flex', alignItems: 'center', gap: '10px', background: accent, color: onAccent, border: 'none', borderRadius: '9999px', padding: '17px 26px', fontSize: '18px', fontWeight: 700, fontFamily: 'inherit', boxShadow: '0 8px 28px ' + glow, cursor: 'pointer' },
+      onNextRow,
+
+      edName: pat ? pat.name : '',
+      edSize: pat ? (pat.size || '') : '',
+      edNotes: pat ? (pat.notes || '') : '',
+      onEdName: e => this.mutate(dd => { this.activePattern(dd).name = e.target.value; }, { undoable: false }),
+      onEdSize: e => this.mutate(dd => { this.activePattern(dd).size = e.target.value; }, { undoable: false }),
+      onEdNotes: e => this.mutate(dd => { this.activePattern(dd).notes = e.target.value; }, { undoable: false }),
+      onAddSection: () => this.mutate(dd => { this.activePattern(dd).sections.push({ id: uid(), name: t.newSection, rows: [] }); }),
+      edSections,
+
+      pasteOpen: st.pasteOpen,
+      pasteText: st.pasteText,
+      openPaste: () => this.setState({ pasteOpen: true }),
+      closePaste: () => this.setState({ pasteOpen: false }),
+      eatClick: e => e.stopPropagation(),
+      onPasteText: e => this.setState({ pasteText: e.target.value }),
+      onImportPaste: () => {
+        const secs = this.parsePaste(st.pasteText || '');
+        if (!secs.length) { this.showToast(t.nothingImport, false); return; }
+        this.mutate(dd => { this.activePattern(dd).sections.push(...secs); });
+        this.setState({ pasteOpen: false, pasteText: '' });
+        const n = secs.reduce((a, s) => a + s.rows.length, 0);
+        this.showToast(this.fmt(t.imported, { s: secs.length, n }), true);
+      },
+
+      toastOn: !!st.toast,
+      toastMsg: st.toast ? st.toast.msg : '',
+      toastUndo: !!(st.toast && st.toast.undoable),
+      toastUndoStyle: { border: 'none', background: 'rgba(255,255,255,0.14)', color: accent, borderRadius: '9999px', padding: '8px 14px', fontSize: '14px', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }
+    };
+  }
+}
+</script>
+</body>
+</html>
