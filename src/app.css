@@ -1,3 +1,143 @@
+/* Catppuccin — Latte (light) / Frappé (dark), semantic layer. Ported from
+   DESIGN THEMES (lines 354–376); accent values fixed to the approved teal
+   (light #179299 / dark #81c8be, ACCENT_DARK mapping). */
+:root {
+  --bg: #eff1f5;
+  --card: #ffffff;
+  --mantle: #e6e9ef;
+  --crust: #dce0e8;
+  --line: #ccd0da;
+  --line2: #dce0e8;
+  --ink: #4c4f69;
+  --mut: #6c6f85;
+  --faint: #8c8fa1;
+  --btnbg: #e6e9ef;
+  --track: #ccd0da;
+  --inputbg: #ffffff;
+  --green: #40a02b;
+  --greenbg: rgba(64, 160, 43, 0.12);
+  --ongreen: #ffffff;
+  --dash: #acb0be;
+  --donetext: #8c8fa1;
+  --sidebg: #e6e9ef;
+  --sideline: rgba(76, 79, 105, 0.15);
+  --sidehover: rgba(76, 79, 105, 0.07);
+  --sideactive: rgba(76, 79, 105, 0.1);
+  --toastbg: #4c4f69;
+  --toasttext: #eff1f5;
+  --lift: 0 8px 24px rgba(76, 79, 105, 0.18);
+  --shadow: 0 4px 16px rgba(76, 79, 105, 0.1);
+
+  --accent: #179299;
+  --on-accent: #ffffff;
+  --accent-glow: rgba(23, 146, 153, 0.33); /* accent + '55' */
+  --accent-soft: rgba(23, 146, 153, 0.08); /* accent + '14' — current-row bg */
+  --accent-faint: rgba(23, 146, 153, 0.13); /* accent + '22' — current-section badge bg */
+  --accent-shadow: rgba(23, 146, 153, 0.27); /* accent + '44' — button shadows */
+  --accent-cc: rgba(23, 146, 153, 0.8); /* accent + 'cc' — overall bar gradient end */
+  --accent-ring: rgba(23, 146, 153, 0.22); /* input focus ring */
+  --accent-focus: rgba(23, 146, 153, 0.5); /* :focus-visible outline */
+}
+:root[data-theme='dark'] {
+  --bg: #303446;
+  --card: #414559;
+  --mantle: #3b3f52;
+  --crust: #232634;
+  --line: #51576d;
+  --line2: #494e63;
+  --ink: #c6d0f5;
+  --mut: #a5adce;
+  --faint: #838ba7;
+  --btnbg: #51576d;
+  --track: #51576d;
+  --inputbg: #292c3c;
+  --green: #a6d189;
+  --greenbg: rgba(166, 209, 137, 0.16);
+  --ongreen: #232634;
+  --dash: #626880;
+  --donetext: #838ba7;
+  --sidebg: #292c3c;
+  --sideline: rgba(198, 208, 245, 0.1);
+  --sidehover: rgba(198, 208, 245, 0.06);
+  --sideactive: rgba(198, 208, 245, 0.1);
+  --toastbg: #232634;
+  --toasttext: #c6d0f5;
+  --lift: 0 8px 24px rgba(0, 0, 0, 0.4);
+  --shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+
+  --accent: #81c8be;
+  --on-accent: #232634;
+  --accent-glow: rgba(129, 200, 190, 0.27); /* accent + '44' */
+  --accent-soft: rgba(129, 200, 190, 0.08);
+  --accent-faint: rgba(129, 200, 190, 0.13);
+  --accent-shadow: rgba(129, 200, 190, 0.27);
+  --accent-cc: rgba(129, 200, 190, 0.8);
+  --accent-ring: rgba(129, 200, 190, 0.22);
+  --accent-focus: rgba(129, 200, 190, 0.5);
+}
+
+/* Global base styles ported from DESIGN lines 25–34; hardcoded teal replaced
+   with accent tokens so dark mode is correct. */
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Source Sans 3', sans-serif;
+  font-size: 17px;
+  line-height: 1.5;
+}
 * {
   box-sizing: border-box;
+}
+a {
+  color: var(--accent);
+}
+input,
+textarea,
+button {
+  transition:
+    background 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+    border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+    color 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+    transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+input:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+:focus-visible {
+  outline: 3px solid var(--accent-focus);
+  outline-offset: 1px;
+}
+input[type='number'] {
+  font-variant-numeric: tabular-nums;
+}
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
 }
