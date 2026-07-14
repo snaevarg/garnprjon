@@ -5,6 +5,15 @@ Garnprjón is a knitting pattern progress tracker — a sister app to
 you knit, and pick up exactly where you left off. Supports English, Icelandic, and Polish,
 light/dark themes, and works entirely in your browser (patterns are stored locally).
 
+**Live app:** <https://snaevarg.github.io/garnprjon/>
+
+## Backing up your data
+
+Everything lives in your browser's localStorage — there is no server. Use **Export data** in
+the account menu (bottom of the sidebar) to download a JSON backup, and **Import data** to
+restore it. Export regularly: on iOS Safari in particular, browser storage can be evicted
+after about 7 days of not using the app.
+
 ## Development
 
 Prerequisites: Node 22+, [pnpm](https://pnpm.io).
@@ -21,4 +30,5 @@ Prerequisites: Node 22+, [pnpm](https://pnpm.io).
 | `pnpm format:check` | Check formatting                |
 
 The `design/` folder holds the approved design export — the source of truth for the UI. Do not
-modify it.
+modify it. CI (GitHub Actions) runs format check, type check, tests, and build on every push,
+and deploys `main` to GitHub Pages.

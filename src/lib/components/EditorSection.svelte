@@ -19,12 +19,10 @@
     section,
     si,
     patternId,
-    sectionCount,
   }: {
     section: Section;
     si: number;
     patternId: string;
-    sectionCount: number;
   } = $props();
 
   const app = getContext<AppState>('app');

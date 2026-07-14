@@ -71,7 +71,7 @@
         </div>
 
         {#each pat.sections as section, si (section.id)}
-          <EditorSection {section} {si} patternId={pat.id} sectionCount={pat.sections.length} />
+          <EditorSection {section} {si} patternId={pat.id} />
         {/each}
       {:else}
         <div class="empty">
