@@ -12,7 +12,7 @@
 
 - **Design source of truth:** `design/Knitting Pattern Progress Tracker/Knit Tracker Garnval.dc.html` (henceforth **DESIGN**). The other HTML file in that folder is a rejected earlier iteration — ignore it. When this plan says "port from DESIGN lines X–Y", open that file and transcribe the referenced styles/strings exactly.
 - **Faithful implementation.** Do not "improve" layout, copy, colors, or interaction patterns beyond what this plan explicitly specifies. Native `window.prompt`/`window.confirm` are used where DESIGN uses them.
-- **Row tapping is faithful to DESIGN:** only the *current* row (first not-done row in pattern order) is tappable in the tracking view; the in-memory undo stack (40 deep) is the only way to un-mark a row. This was an explicit product decision — do not add toggle-any-row behavior.
+- **Row tapping is faithful to DESIGN:** only the _current_ row (first not-done row in pattern order) is tappable in the tracking view; the in-memory undo stack (40 deep) is the only way to un-mark a row. This was an explicit product decision — do not add toggle-any-row behavior.
 - App working title: **Garnprjón** (`<title>` and README). UI copy stays as DESIGN's i18n tables (sidebar header is "Patterns"/"Uppskriftir"/"Wzory", not the app name).
 - Vite `base: '/garnprjon/'` (deploys to default GitHub Pages URL).
 - Use `100dvh` (not `100vh`) for full-height layout — mobile Safari URL-bar fix.
@@ -25,21 +25,21 @@
 
 ## Reference: DESIGN line map
 
-| What | DESIGN lines |
-|---|---|
-| Google Fonts links | 11–13 |
-| Base CSS (focus, transitions, keyframes, reduced-motion) | 14–35 |
-| Sidebar markup (patterns list, menus, langs, account) | 43–101 |
-| Tracking view markup (header, sections, rows, FAB) | 105–178 |
-| Editor markup (meta card, sections, rows, repeat controls) | 181–237 |
-| Paste modal markup | 240–252 |
-| Toast markup | 254–261 |
-| I18N tables (en / is / pl) | 270–352 |
-| THEMES (light/dark CSS variable values) | 354–376 |
-| ACCENT_DARK mapping | 378–384 |
-| Seed data (`seed()`) | 433–469 |
-| Paste parser (`parsePaste`) | 534–548 |
-| All dynamic styles (`renderVals`: button styles, row styles, FAB, sidebar) | 550–846 |
+| What                                                                       | DESIGN lines |
+| -------------------------------------------------------------------------- | ------------ |
+| Google Fonts links                                                         | 11–13        |
+| Base CSS (focus, transitions, keyframes, reduced-motion)                   | 14–35        |
+| Sidebar markup (patterns list, menus, langs, account)                      | 43–101       |
+| Tracking view markup (header, sections, rows, FAB)                         | 105–178      |
+| Editor markup (meta card, sections, rows, repeat controls)                 | 181–237      |
+| Paste modal markup                                                         | 240–252      |
+| Toast markup                                                               | 254–261      |
+| I18N tables (en / is / pl)                                                 | 270–352      |
+| THEMES (light/dark CSS variable values)                                    | 354–376      |
+| ACCENT_DARK mapping                                                        | 378–384      |
+| Seed data (`seed()`)                                                       | 433–469      |
+| Paste parser (`parsePaste`)                                                | 534–548      |
+| All dynamic styles (`renderVals`: button styles, row styles, FAB, sidebar) | 550–846      |
 
 Fixed design-prop values (were configurable in the design tool; hardcode as constants): accent `#179299` (light) / `#81c8be` (dark), `onAccent` `#ffffff` (light) / `#232634` (dark), row text size **18px** ("large"), done style **strikethrough**.
 
@@ -90,6 +90,7 @@ Tests live next to their subject: `src/lib/model/ops.test.ts`, `parse.test.ts`, 
 ## Batch 1 — Repo scaffolding, tooling, CI/deploy
 
 **Batch acceptance criteria:**
+
 - `pnpm dev` serves a placeholder page titled "Garnprjón".
 - `pnpm format:check`, `pnpm check`, `pnpm test:run` (1 trivial test), `pnpm build` all pass.
 - Push to `main` → GitHub Actions green → site live at `https://<user>.github.io/garnprjon/`.
@@ -97,9 +98,11 @@ Tests live next to their subject: `src/lib/model/ops.test.ts`, `parse.test.ts`, 
 ### Task 1.1: Vite + Svelte + TS project with tooling
 
 **Files:**
+
 - Create: `package.json`, `vite.config.ts`, `tsconfig.json`, `index.html`, `src/main.ts`, `src/App.svelte`, `src/app.css`, `src/test-setup.ts`, `src/lib/smoke.test.ts`, `.gitignore`, `.prettierrc`, `.prettierignore`, `README.md`
 
 **Interfaces:**
+
 - Produces: working `pnpm dev/build/check/test/test:run/format/format:check` scripts every later task relies on.
 
 - [ ] **Step 1: Scaffold**
@@ -214,6 +217,7 @@ git add -A && git commit -m "chore: scaffold Vite + Svelte 5 + TS with Vitest an
 ### Task 1.2: CI + GitHub Pages deploy
 
 **Files:**
+
 - Create: `.github/workflows/ci.yml`
 
 - [ ] **Step 1: Workflow**
@@ -281,23 +285,44 @@ Pure TypeScript, no Svelte, no DOM. Every op treats its input as immutable and r
 ### Task 2.1: Types, ids, pattern/section/row operations
 
 **Files:**
+
 - Create: `src/lib/model/types.ts`, `src/lib/model/ids.ts`, `src/lib/model/ops.ts`
 - Test: `src/lib/model/ops.test.ts`
 
 **Interfaces:**
+
 - Produces (consumed by storage, state, seed, parser):
 
 ```ts
 // types.ts — copy exactly
-export interface Row { id: string; text: string }
-export interface Section { id: string; name: string; rows: Row[] }
-export interface Pattern { id: string; name: string; size: string; notes: string; sections: Section[] }
-export interface Library { patterns: Pattern[]; activePatternId: string | null }
+export interface Row {
+  id: string;
+  text: string;
+}
+export interface Section {
+  id: string;
+  name: string;
+  rows: Row[];
+}
+export interface Pattern {
+  id: string;
+  name: string;
+  size: string;
+  notes: string;
+  sections: Section[];
+}
+export interface Library {
+  patterns: Pattern[];
+  activePatternId: string | null;
+}
 /** patternId -> ids of rows marked done. Progress is deliberately separate from
  * pattern content: v3 LLM-ingested patterns arrive as bare Patterns with no progress. */
 export type ProgressMap = Record<string, string[]>;
 export type Lang = 'en' | 'is' | 'pl';
-export interface Prefs { lang: Lang; dark: boolean }
+export interface Prefs {
+  lang: Lang;
+  dark: boolean;
+}
 ```
 
 ```ts
@@ -306,11 +331,15 @@ export function uid(): string; // Math.random().toString(36).slice(2, 10) — ma
 
 // ops.ts — all pure; out-of-range moves return the input unchanged
 export function createPattern(name: string, firstSectionName: string): Pattern;
-export function duplicatePattern(src: Pattern, doneIds: string[], copySuffix: string): { pattern: Pattern; doneIds: string[] };
+export function duplicatePattern(
+  src: Pattern,
+  doneIds: string[],
+  copySuffix: string,
+): { pattern: Pattern; doneIds: string[] };
 export function addSection(p: Pattern, name: string): Pattern;
 export function deleteSection(p: Pattern, si: number): Pattern;
 export function moveSection(p: Pattern, si: number, dir: -1 | 1): Pattern;
-export function addRow(p: Pattern, si: number): Pattern;                      // empty text
+export function addRow(p: Pattern, si: number): Pattern; // empty text
 export function setRowText(p: Pattern, si: number, ri: number, text: string): Pattern;
 export function moveRow(p: Pattern, si: number, ri: number, dir: -1 | 1): Pattern;
 export function deleteRow(p: Pattern, si: number, ri: number): Pattern;
@@ -326,8 +355,17 @@ export function repeatRows(p: Pattern, si: number, x: number, y: number, n: numb
 ```ts
 import { describe, it, expect } from 'vitest';
 import {
-  createPattern, duplicatePattern, addSection, deleteSection, moveSection,
-  addRow, setRowText, moveRow, deleteRow, duplicateRow, repeatRows,
+  createPattern,
+  duplicatePattern,
+  addSection,
+  deleteSection,
+  moveSection,
+  addRow,
+  setRowText,
+  moveRow,
+  deleteRow,
+  duplicateRow,
+  repeatRows,
 } from './ops';
 import type { Pattern } from './types';
 
@@ -403,10 +441,10 @@ describe('repeatRows', () => {
   });
   it('rejects invalid ranges', () => {
     const p = fixture();
-    expect(repeatRows(p, 0, 0, 2, 1)).toBeNull();  // x < 1
-    expect(repeatRows(p, 0, 2, 1, 1)).toBeNull();  // y < x
-    expect(repeatRows(p, 0, 1, 4, 1)).toBeNull();  // y > rows.length
-    expect(repeatRows(p, 0, 1, 2, 0)).toBeNull();  // n < 1
+    expect(repeatRows(p, 0, 0, 2, 1)).toBeNull(); // x < 1
+    expect(repeatRows(p, 0, 2, 1, 1)).toBeNull(); // y < x
+    expect(repeatRows(p, 0, 1, 4, 1)).toBeNull(); // y > rows.length
+    expect(repeatRows(p, 0, 1, 2, 0)).toBeNull(); // n < 1
     expect(repeatRows(p, 0, NaN, 2, 1)).toBeNull();
   });
   it('inserted copies have fresh ids', () => {
@@ -428,7 +466,10 @@ describe('duplicatePattern', () => {
       p.sections.map((s) => s.rows.map((r) => r.text)),
     );
     // no id survives
-    const oldIds = new Set([p.id, ...p.sections.flatMap((s) => [s.id, ...s.rows.map((r) => r.id)])]);
+    const oldIds = new Set([
+      p.id,
+      ...p.sections.flatMap((s) => [s.id, ...s.rows.map((r) => r.id)]),
+    ]);
     for (const s of c.sections) for (const r of s.rows) expect(oldIds.has(r.id)).toBe(false);
     // progress carried across via positional remap
     expect(newDone).toEqual([c.sections[0].rows[0].id, c.sections[1].rows[0].id]);
@@ -449,7 +490,13 @@ const clone = <T>(x: T): T => structuredClone(x);
 const freshRow = (text: string): Row => ({ id: uid(), text });
 
 export function createPattern(name: string, firstSectionName: string): Pattern {
-  return { id: uid(), name, size: '', notes: '', sections: [{ id: uid(), name: firstSectionName, rows: [] }] };
+  return {
+    id: uid(),
+    name,
+    size: '',
+    notes: '',
+    sections: [{ id: uid(), name: firstSectionName, rows: [] }],
+  };
 }
 
 export function duplicatePattern(src: Pattern, doneIds: string[], copySuffix: string) {
@@ -515,7 +562,13 @@ export function duplicateRow(p: Pattern, si: number, ri: number, copies: number)
   rows.splice(ri + 1, 0, ...Array.from({ length: copies }, () => freshRow(rows[ri].text)));
   return q;
 }
-export function repeatRows(p: Pattern, si: number, x: number, y: number, n: number): Pattern | null {
+export function repeatRows(
+  p: Pattern,
+  si: number,
+  x: number,
+  y: number,
+  n: number,
+): Pattern | null {
   const len = p.sections[si].rows.length;
   if (!x || !y || !n || x < 1 || y < x || y > len || n < 1) return null;
   const q = clone(p);
@@ -539,18 +592,32 @@ git add src/lib/model && git commit -m "feat(model): pattern types and pure sect
 ### Task 2.2: Progress derivation
 
 **Files:**
+
 - Create: `src/lib/model/progress.ts`
 - Test: `src/lib/model/progress.test.ts`
 
 **Interfaces:**
+
 - Produces:
 
 ```ts
-export interface RowPos { si: number; ri: number; sectionId: string; rowId: string }
-export interface Totals { done: number; total: number; pct: number } // pct rounded, 0 when total 0
+export interface RowPos {
+  si: number;
+  ri: number;
+  sectionId: string;
+  rowId: string;
+}
+export interface Totals {
+  done: number;
+  total: number;
+  pct: number;
+} // pct rounded, 0 when total 0
 export function currentPos(p: Pattern, done: ReadonlySet<string>): RowPos | null; // first not-done row in order; null if all done or no rows
 export function totals(p: Pattern, done: ReadonlySet<string>): Totals;
-export function sectionTotals(s: Section, done: ReadonlySet<string>): Totals & { complete: boolean }; // complete = total > 0 && done === total
+export function sectionTotals(
+  s: Section,
+  done: ReadonlySet<string>,
+): Totals & { complete: boolean }; // complete = total > 0 && done === total
 export function pruneDone(p: Pattern, doneIds: string[]): string[]; // drop ids no longer present in p
 ```
 
@@ -562,9 +629,19 @@ import { currentPos, totals, sectionTotals, pruneDone } from './progress';
 import type { Pattern } from './types';
 
 const p: Pattern = {
-  id: 'p1', name: 'P', size: '', notes: '',
+  id: 'p1',
+  name: 'P',
+  size: '',
+  notes: '',
   sections: [
-    { id: 's1', name: 'Cuff', rows: [{ id: 'r1', text: 'A' }, { id: 'r2', text: 'B' }] },
+    {
+      id: 's1',
+      name: 'Cuff',
+      rows: [
+        { id: 'r1', text: 'A' },
+        { id: 'r2', text: 'B' },
+      ],
+    },
     { id: 's2', name: 'Leg', rows: [{ id: 'r3', text: 'C' }] },
     { id: 's3', name: 'Empty', rows: [] },
   ],
@@ -573,7 +650,12 @@ const p: Pattern = {
 describe('currentPos', () => {
   it('finds the first not-done row across sections', () => {
     expect(currentPos(p, new Set(['r1']))).toEqual({ si: 0, ri: 1, sectionId: 's1', rowId: 'r2' });
-    expect(currentPos(p, new Set(['r1', 'r2']))).toEqual({ si: 1, ri: 0, sectionId: 's2', rowId: 'r3' });
+    expect(currentPos(p, new Set(['r1', 'r2']))).toEqual({
+      si: 1,
+      ri: 0,
+      sectionId: 's2',
+      rowId: 'r3',
+    });
   });
   it('returns null when all rows done or pattern empty', () => {
     expect(currentPos(p, new Set(['r1', 'r2', 'r3']))).toBeNull();
@@ -590,8 +672,18 @@ describe('totals', () => {
 
 describe('sectionTotals', () => {
   it('flags completeness; empty section is never complete', () => {
-    expect(sectionTotals(p.sections[0], new Set(['r1', 'r2']))).toEqual({ done: 2, total: 2, pct: 100, complete: true });
-    expect(sectionTotals(p.sections[2], new Set())).toEqual({ done: 0, total: 0, pct: 0, complete: false });
+    expect(sectionTotals(p.sections[0], new Set(['r1', 'r2']))).toEqual({
+      done: 2,
+      total: 2,
+      pct: 100,
+      complete: true,
+    });
+    expect(sectionTotals(p.sections[2], new Set())).toEqual({
+      done: 0,
+      total: 0,
+      pct: 0,
+      complete: false,
+    });
   });
 });
 
@@ -609,8 +701,17 @@ describe('pruneDone', () => {
 ```ts
 import type { Pattern, Section } from './types';
 
-export interface RowPos { si: number; ri: number; sectionId: string; rowId: string }
-export interface Totals { done: number; total: number; pct: number }
+export interface RowPos {
+  si: number;
+  ri: number;
+  sectionId: string;
+  rowId: string;
+}
+export interface Totals {
+  done: number;
+  total: number;
+  pct: number;
+}
 
 export function currentPos(p: Pattern, done: ReadonlySet<string>): RowPos | null {
   for (let si = 0; si < p.sections.length; si++) {
@@ -629,10 +730,16 @@ function count(rows: { id: string }[], done: ReadonlySet<string>): Totals {
 }
 
 export function totals(p: Pattern, done: ReadonlySet<string>): Totals {
-  return count(p.sections.flatMap((s) => s.rows), done);
+  return count(
+    p.sections.flatMap((s) => s.rows),
+    done,
+  );
 }
 
-export function sectionTotals(s: Section, done: ReadonlySet<string>): Totals & { complete: boolean } {
+export function sectionTotals(
+  s: Section,
+  done: ReadonlySet<string>,
+): Totals & { complete: boolean } {
   const t = count(s.rows, done);
   return { ...t, complete: t.total > 0 && t.done === t.total };
 }
@@ -648,10 +755,12 @@ export function pruneDone(p: Pattern, doneIds: string[]): string[] {
 ### Task 2.3: Seed data
 
 **Files:**
+
 - Create: `src/lib/model/seed.ts`
 - Test: `src/lib/model/seed.test.ts`
 
 **Interfaces:**
+
 - Produces: `export function seed(): { library: Library; progress: ProgressMap }`
 
 Port DESIGN lines 433–469 exactly: two patterns, "Winter Socks" (7 sections; row texts and counts verbatim from DESIGN, done rows: Cuff all 12, Leg first 18 of 24) and "Chunky Ribbed Beanie" (3 sections; done: Brim all 8, Body first 6 of 22). In DESIGN, done was a boolean on each row; here, collect those rows' ids into `progress[pattern.id]`. Reuse DESIGN's helper style (`rep(text, n, doneN)`, `alt(a, b, n, doneN)`) adapted to also emit done ids. `library.activePatternId` = Winter Socks id.
@@ -669,7 +778,15 @@ describe('seed', () => {
     expect(library.patterns.map((p) => p.name)).toEqual(['Winter Socks', 'Chunky Ribbed Beanie']);
     expect(library.activePatternId).toBe(library.patterns[0].id);
     const socks = library.patterns[0];
-    expect(socks.sections.map((s) => s.name)).toEqual(['Cuff', 'Leg', 'Heel flap', 'Heel turn', 'Gusset', 'Foot', 'Toe']);
+    expect(socks.sections.map((s) => s.name)).toEqual([
+      'Cuff',
+      'Leg',
+      'Heel flap',
+      'Heel turn',
+      'Gusset',
+      'Foot',
+      'Toe',
+    ]);
     expect(socks.sections[0].rows).toHaveLength(12);
     const socksTotals = totals(socks, new Set(progress[socks.id]));
     expect(socksTotals.done).toBe(30); // 12 cuff + 18 leg
@@ -693,13 +810,16 @@ describe('seed', () => {
 ### Task 3.1: parsePaste
 
 **Files:**
+
 - Create: `src/lib/model/parse.ts`
 - Test: `src/lib/model/parse.test.ts`
 
 **Interfaces:**
+
 - Produces: `export function parsePaste(text: string, fallbackSectionName: string): Section[]`
 
 Rules (from DESIGN):
+
 1. Split on `/\r?\n/`; trim each line; skip empty lines.
 2. A line matching `/^([^:]{1,48}):\s*$/` starts a new section named by the captured group (trimmed).
 3. Any other line becomes a row in the current section; if none exists yet, create one named `fallbackSectionName`.
@@ -729,7 +849,9 @@ describe('parsePaste', () => {
   });
   it('strips Row/Umferð/Rząd N prefixes case-insensitively, with :, ., ), - separators', () => {
     const out = parsePaste(
-      ['S:', 'Row 1: knit', 'row 2. purl', 'ROW 3) k2tog', 'Umferð 4 - sl1', 'Rząd 5 knit'].join('\n'),
+      ['S:', 'Row 1: knit', 'row 2. purl', 'ROW 3) k2tog', 'Umferð 4 - sl1', 'Rząd 5 knit'].join(
+        '\n',
+      ),
       'Imported',
     );
     expect(rows(out, 0)).toEqual(['knit', 'purl', 'k2tog', 'sl1', 'knit']);
@@ -776,6 +898,7 @@ describe('parsePaste', () => {
 ### Task 4.1: StorageAdapter + LocalStorageAdapter with migrations
 
 **Files:**
+
 - Create: `src/lib/storage/adapter.ts`, `src/lib/storage/local.ts`
 - Test: `src/lib/storage/local.test.ts`
 
@@ -785,9 +908,13 @@ describe('parsePaste', () => {
 // adapter.ts
 import type { Library, Prefs, ProgressMap } from '../model/types';
 export const SCHEMA_VERSION = 1;
-export interface AppData { library: Library; progress: ProgressMap; prefs: Prefs }
+export interface AppData {
+  library: Library;
+  progress: ProgressMap;
+  prefs: Prefs;
+}
 export interface StorageAdapter {
-  load(): Promise<AppData>;              // applies migrations; falls back to seed()+default prefs when nothing stored
+  load(): Promise<AppData>; // applies migrations; falls back to seed()+default prefs when nothing stored
   saveLibrary(lib: Library): Promise<void>;
   saveProgress(p: ProgressMap): Promise<void>;
   savePrefs(p: Prefs): Promise<void>;
@@ -799,9 +926,13 @@ export const DEFAULT_PREFS: Prefs = { lang: 'en', dark: false };
 // local.ts
 export type Migration = (data: unknown) => unknown; // migrates v -> v+1
 export const MIGRATIONS: Record<'library' | 'progress' | 'prefs', Migration[]> = {
-  library: [], progress: [], prefs: [],
+  library: [],
+  progress: [],
+  prefs: [],
 }; // index i migrates schema version i+1 -> i+2; empty at v1
-export class LocalStorageAdapter implements StorageAdapter { /* ... */ }
+export class LocalStorageAdapter implements StorageAdapter {
+  /* ... */
+}
 ```
 
 Storage keys: `garnprjon.library`, `garnprjon.progress`, `garnprjon.prefs`. Each value is an envelope `{ v: number, data: <payload> }`. On read: missing key → fallback; JSON parse failure, non-envelope shape, or `v > SCHEMA_VERSION` → **copy the raw string to `<key>.corrupt.<Date.now()>` first**, then fallback (never silently destroy a knitter's data); `v < SCHEMA_VERSION` → run `MIGRATIONS[store]` from index `v-1` upward, then return. Fallbacks: library+progress from `seed()` **only when the library key is missing entirely**; a present-but-corrupt library also seeds, but after backup. Missing/corrupt prefs → `DEFAULT_PREFS`. Saves are fire-and-forget JSON writes wrapped in try/catch (quota errors must not crash the app).
@@ -839,7 +970,9 @@ describe('LocalStorageAdapter', () => {
   it('backs up corrupt data before falling back', async () => {
     localStorage.setItem('garnprjon.library', '{not json');
     await new LocalStorageAdapter().load();
-    const backupKeys = Object.keys(localStorage).filter((k) => k.startsWith('garnprjon.library.corrupt.'));
+    const backupKeys = Object.keys(localStorage).filter((k) =>
+      k.startsWith('garnprjon.library.corrupt.'),
+    );
     expect(backupKeys).toHaveLength(1);
     expect(localStorage.getItem(backupKeys[0])).toBe('{not json');
   });
@@ -847,7 +980,9 @@ describe('LocalStorageAdapter', () => {
     localStorage.setItem('garnprjon.library', JSON.stringify({ v: SCHEMA_VERSION + 1, data: {} }));
     const d = await new LocalStorageAdapter().load();
     expect(d.library.patterns).toHaveLength(2); // seeded
-    expect(Object.keys(localStorage).some((k) => k.startsWith('garnprjon.library.corrupt.'))).toBe(true);
+    expect(Object.keys(localStorage).some((k) => k.startsWith('garnprjon.library.corrupt.'))).toBe(
+      true,
+    );
   });
   it('runs registered migrations on older versions', async () => {
     // Convention: an envelope at version v needs MIGRATIONS[store][v], [v+1], …,
@@ -872,6 +1007,7 @@ describe('LocalStorageAdapter', () => {
 ### Task 4.2: Export / import
 
 **Files:**
+
 - Create: `src/lib/storage/export.ts`
 - Test: `src/lib/storage/export.test.ts`
 
@@ -880,15 +1016,15 @@ describe('LocalStorageAdapter', () => {
 ```ts
 export interface ExportFile {
   app: 'garnprjon';
-  v: number;              // SCHEMA_VERSION at export time
-  exportedAt: string;     // ISO timestamp
+  v: number; // SCHEMA_VERSION at export time
+  exportedAt: string; // ISO timestamp
   library: Library;
   progress: ProgressMap;
   prefs: Prefs;
 }
-export function buildExport(data: AppData): string;              // pretty-printed JSON
-export function parseImport(text: string): AppData;              // throws Error('invalid') on anything not a valid export; runs MIGRATIONS for older v
-export function exportFilename(now: Date): string;               // `garnprjon-export-YYYY-MM-DD.json`
+export function buildExport(data: AppData): string; // pretty-printed JSON
+export function parseImport(text: string): AppData; // throws Error('invalid') on anything not a valid export; runs MIGRATIONS for older v
+export function exportFilename(now: Date): string; // `garnprjon-export-YYYY-MM-DD.json`
 ```
 
 Validation in `parseImport`: JSON parses; `app === 'garnprjon'`; `typeof v === 'number'` and `v <= SCHEMA_VERSION`; `library.patterns` is an array. Older `v` runs the same `MIGRATIONS` registries as local.ts. Anything else throws.
@@ -917,7 +1053,9 @@ describe('export/import', () => {
     expect(() => parseImport(JSON.stringify(future))).toThrow();
   });
   it('names files by date', () => {
-    expect(exportFilename(new Date('2026-07-14T10:00:00Z'))).toBe('garnprjon-export-2026-07-14.json');
+    expect(exportFilename(new Date('2026-07-14T10:00:00Z'))).toBe(
+      'garnprjon-export-2026-07-14.json',
+    );
   });
 });
 ```
@@ -933,6 +1071,7 @@ describe('export/import', () => {
 ### Task 5.1: i18n
 
 **Files:**
+
 - Create: `src/lib/i18n/strings.ts`
 - Test: `src/lib/i18n/strings.test.ts`
 
@@ -947,13 +1086,13 @@ export function fmt(s: string, vals: Record<string, string | number>): string; /
 
 Copy the `en`, `is`, `pl` tables **verbatim** from DESIGN lines 270–352 (every key, every string, including `＋` characters and typographic quotes). Then add five new keys to each language (not in DESIGN — these are for the export/import escape hatch):
 
-| key | en | is | pl |
-|---|---|---|---|
-| `exportData` | `Export data` | `Flytja út gögn` | `Eksportuj dane` |
-| `importData` | `Import data` | `Flytja inn gögn` | `Importuj dane` |
+| key             | en                                                                                 | is                                                                                             | pl                                                                                       |
+| --------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `exportData`    | `Export data`                                                                      | `Flytja út gögn`                                                                               | `Eksportuj dane`                                                                         |
+| `importData`    | `Import data`                                                                      | `Flytja inn gögn`                                                                              | `Importuj dane`                                                                          |
 | `importConfirm` | `Replace all local data with the imported file? Current data will be overwritten.` | `Skipta út öllum staðbundnum gögnum fyrir innfluttu skrána? Núverandi gögn verða yfirskrifuð.` | `Zastąpić wszystkie lokalne dane zaimportowanym plikiem? Obecne dane zostaną nadpisane.` |
-| `importDone` | `Data imported` | `Gögn flutt inn` | `Dane zaimportowane` |
-| `importInvalid` | `Could not import: not a valid Garnprjón export file` | `Tókst ekki að flytja inn: ekki gild Garnprjón-skrá` | `Nie można zaimportować: nieprawidłowy plik Garnprjón` |
+| `importDone`    | `Data imported`                                                                    | `Gögn flutt inn`                                                                               | `Dane zaimportowane`                                                                     |
+| `importInvalid` | `Could not import: not a valid Garnprjón export file`                              | `Tókst ekki að flytja inn: ekki gild Garnprjón-skrá`                                           | `Nie można zaimportować: nieprawidłowy plik Garnprjón`                                   |
 
 - [ ] **Step 1: Write failing tests** — `src/lib/i18n/strings.test.ts`:
 
@@ -981,11 +1120,13 @@ describe('i18n', () => {
   });
 });
 ```
+
 - [ ] **Step 2–4: verify failure → implement → verify pass. Step 5: Commit** `feat(i18n): EN/IS/PL string tables`.
 
 ### Task 5.2: AppState store
 
 **Files:**
+
 - Create: `src/lib/state/app.svelte.ts`
 - Test: `src/lib/state/app.svelte.test.ts`
 
@@ -1034,6 +1175,7 @@ export class AppState {
 ```
 
 Implementation notes:
+
 - Runes in a `.svelte.ts` file; `mutate` clones via `structuredClone($state.snapshot(this.library))` (ditto progress), runs `fn`, persists via the adapter (fire-and-forget `void`), reassigns state.
 - `canUndo` is plain `$state` updated whenever the stack changes (the stack itself is a private non-reactive array).
 - Toast timer: `clearTimeout` before setting a new one (DESIGN lines 520–524).
@@ -1056,6 +1198,7 @@ Implementation notes:
 From here on, tasks are UI ports of DESIGN. The styling approach: DESIGN uses inline styles everywhere; port them into each component's `<style>` block (classes) or keep dynamic ones as inline `style:` directives where they depend on state (bar widths, current-row highlight). Copy exact values — px sizes, radii, colors as `var(--…)`, font stacks — from the referenced DESIGN lines. **Do not eyeball or approximate.**
 
 **Batch acceptance criteria:**
+
 - App boots showing the sidebar with both seed patterns, their progress bars and labels ("30/118 rows" for Winter Socks, "14/41 rows" for the beanie), and the tracking view behind it.
 - Dark toggle flips the whole app between Latte and Frappé palettes and persists across reload.
 - Language buttons switch all visible strings and persist.
@@ -1068,6 +1211,7 @@ From here on, tasks are UI ports of DESIGN. The styling approach: DESIGN uses in
 ### Task 6.1: Theme tokens + global CSS
 
 **Files:**
+
 - Create/replace: `src/app.css`
 
 Port the THEMES object (DESIGN 354–376) into CSS custom properties: light values under `:root`, dark values under `:root[data-theme='dark']`. Add accent variables (DESIGN computes these in JS; we fix them since the accent prop is hardcoded):
@@ -1077,8 +1221,8 @@ Port the THEMES object (DESIGN 354–376) into CSS custom properties: light valu
   /* …all light THEMES values as --bg, --card, --mantle, etc.… */
   --accent: #179299;
   --on-accent: #ffffff;
-  --accent-glow: rgba(23, 146, 153, 0.33);  /* accent + '55' */
-  --accent-soft: rgba(23, 146, 153, 0.08);  /* accent + '14' — current-row bg */
+  --accent-glow: rgba(23, 146, 153, 0.33); /* accent + '55' */
+  --accent-soft: rgba(23, 146, 153, 0.08); /* accent + '14' — current-row bg */
   --accent-faint: rgba(23, 146, 153, 0.13); /* accent + '22' — current-section badge bg */
 }
 :root[data-theme='dark'] {
@@ -1098,11 +1242,13 @@ Also port the global base CSS from DESIGN lines 25–34 (body font/size/line-hei
 ### Task 6.2: App shell + Sidebar
 
 **Files:**
+
 - Create: `src/lib/components/Sidebar.svelte`, `src/lib/components/Toast.svelte`
 - Replace: `src/App.svelte`, `src/main.ts`
 - Test: `src/App.test.ts`
 
 **Interfaces:**
+
 - Consumes: `AppState` (Task 5.2), `LocalStorageAdapter`, `buildExport/parseImport/exportFilename`, ops `duplicatePattern/createPattern`, i18n.
 - Produces: `App.svelte` accepts `{ app: AppState }` as a **prop** (injected by `main.ts` and by tests) and provides it via `setContext('app', app)`. All child components do `const app = getContext<AppState>('app')`.
 
@@ -1121,6 +1267,7 @@ mount(App, { target: document.getElementById('app')!, props: { app } });
 ```
 
 `App.svelte` responsibilities (port DESIGN lines 37–41, 103, 567–569):
+
 - Outer `div` flex row, `height: 100dvh; overflow: hidden`.
 - `$effect`: `document.documentElement.dataset.theme = app.prefs.dark ? 'dark' : 'light'` and `document.documentElement.lang = app.prefs.lang`.
 - `$effect` with cleanup: `matchMedia('(min-width: 900px)')` — sets `app.isWide` on change; on init also `app.sidebarOpen = mq.matches`.
@@ -1130,6 +1277,7 @@ mount(App, { target: document.getElementById('app')!, props: { app } });
 - Sidebar container style logic from DESIGN 567–569 (wide: animated width 292px↔0; narrow: fixed, translateX slide, shadow).
 
 `Sidebar.svelte` (port DESIGN 43–101 and handlers 581–634, 771–792):
+
 - Header "Patterns" + ✕ (closes sidebar).
 - Pattern list: name, progress label (`finished` / `n/m rows` / `noRows`), progress bar (green when complete, accent otherwise), active pattern gets accent border + `--sideactive` bg. Click selects: `activePatternId` (mutate, not undoable), `view='track'`, `expanded={}`, close sidebar if narrow.
 - ⋯ menu per pattern (rename via `prompt(t.phName, name)`; duplicate via `duplicatePattern` op inserting after source and merging remapped done ids into progress, toast `patDup` undoable; delete via `confirm(fmt(t.confirmDelPat,{name}))`, removing progress entry too, toast `patDel` undoable).
@@ -1173,6 +1321,7 @@ describe('app shell', () => {
 ## Batch 7 — Tracking view
 
 **Batch acceptance criteria:**
+
 - Header: hamburger, pattern name, meta (`size · notes`), Undo button only when `canUndo`, Edit button; overall progress bar + label (`X of Y rows · Z%`, `finished` when done, `—` when empty) per DESIGN 107–125.
 - Section cards (DESIGN 136–168, 636–700): badge (✓ green when complete; accent ring+glow when contains current row), name, `n/m rows`, chevron, per-section bar; collapsed by default **except** the section containing the current row; header click toggles (explicit override wins thereafter).
 - Rows: number pill (green-tinted when done, accent when current, neutral otherwise), 18 px text, done rows struck through in `--donetext` with trailing ✓; current row highlighted (`--accent-soft` bg + inset 2px accent ring) with CURRENT pill; **only the current row is clickable** — click marks it done with toast `"{section} · Row {n} done"` + Undo.
@@ -1183,11 +1332,13 @@ describe('app shell', () => {
 ### Task 7.1: TrackView + SectionCard
 
 **Files:**
+
 - Create: `src/lib/components/TrackView.svelte`, `src/lib/components/SectionCard.svelte`
 - Modify: `src/App.svelte` (replace track placeholder)
 - Test: extend `src/App.test.ts`
 
 **Interfaces:**
+
 - Consumes: `app` context; `currentPos/totals/sectionTotals` from model/progress.
 - Produces: marking done = `app.mutate((lib, prog) => { prog[patternId] = [...(prog[patternId] ?? []), rowId] })` + toast. Section expansion state: `app.expanded[sectionId] ?? isCurrentSection`.
 
@@ -1214,6 +1365,7 @@ it('FAB advances the current row and undo reverts it', async () => {
 ## Batch 8 — Editor + paste modal
 
 **Batch acceptance criteria:**
+
 - Editor header (DESIGN 183–189): `‹ Done` (accent button, back to track), title, Undo when available.
 - Meta card: name/size/notes inputs (live-update pattern, not undoable).
 - `＋ Add section` and `Paste pattern text` buttons.
@@ -1226,11 +1378,13 @@ it('FAB advances the current row and undo reverts it', async () => {
 ### Task 8.1: EditorView + EditorSection + PasteModal
 
 **Files:**
+
 - Create: `src/lib/components/EditorView.svelte`, `src/lib/components/EditorSection.svelte`, `src/lib/components/PasteModal.svelte`
 - Modify: `src/App.svelte` (replace edit placeholder)
 - Test: extend `src/App.test.ts`
 
 **Interfaces:**
+
 - Consumes: `app` context; every function in model/ops; `parsePaste`.
 
 - [ ] **Step 1: Write failing smoke test:**
@@ -1268,7 +1422,7 @@ it('editor round-trips a pattern rename', async () => {
 - [ ] Mobile (devtools 360×740 + a real phone if available): no horizontal scroll in either view; FAB thumb-reachable and not covering content; sidebar slide + scrim; one-handed flow: open app → tap FAB repeatedly → sections auto-collapse/expand as progress crosses boundaries.
 - [ ] Keyboard/a11y: tab through both views — `:focus-visible` rings render; `prefers-reduced-motion` disables transitions (emulate in devtools).
 - [ ] Persistence: mark rows, reload → progress intact. Export, wipe site data, import → identical state (patterns, progress, prefs, active pattern).
-- [ ] Undo edge cases: undo after delete-pattern restores it *and* its progress; undo cap doesn't crash after 40+ actions.
+- [ ] Undo edge cases: undo after delete-pattern restores it _and_ its progress; undo cap doesn't crash after 40+ actions.
 - [ ] Empty states: new pattern with empty section shows editor; delete all rows → tracking view shows empty state; delete ALL patterns → sidebar empty, tracking shows `t.noPattern` / `t.createToStart` and no FAB (guard `activePattern === null` everywhere — check header, edit button target, editor).
 - [ ] README: finalize (screenshot optional, live URL, export/import documented as the backup mechanism, note that localStorage on iOS Safari can be evicted after ~7 days of inactivity — export regularly).
 - [ ] Fix everything found; each fix follows red/green where it's logic, plain fix where it's CSS. Final `pnpm format && pnpm check && pnpm test:run && pnpm build`.
