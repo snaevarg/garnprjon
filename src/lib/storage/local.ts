@@ -21,6 +21,12 @@ const KEYS: Record<Store, string> = {
   prefs: 'garnprjon.prefs',
 };
 
+const isEnvelope = (x: unknown): x is { v: number; data: unknown } =>
+  typeof x === 'object' &&
+  x !== null &&
+  typeof (x as { v?: unknown }).v === 'number' &&
+  'data' in x;
+
 /** Reads one envelope. Returns the payload, 'missing' when the key is absent,
  * or 'corrupt' after backing the raw string up (never silently destroy a
  * knitter's data). */
@@ -34,18 +40,12 @@ function read(store: Store): { kind: 'ok'; data: unknown } | { kind: 'missing' |
     backup(store, raw);
     return { kind: 'corrupt' };
   }
-  if (
-    typeof env !== 'object' ||
-    env === null ||
-    typeof (env as { v?: unknown }).v !== 'number' ||
-    !('data' in env) ||
-    (env as { v: number }).v > SCHEMA_VERSION
-  ) {
+  if (!isEnvelope(env) || env.v > SCHEMA_VERSION) {
     backup(store, raw);
     return { kind: 'corrupt' };
   }
-  let { v, data } = env as { v: number; data: unknown };
-  for (let i = v; i < SCHEMA_VERSION; i++) {
+  let { data } = env;
+  for (let i = env.v; i < SCHEMA_VERSION; i++) {
     data = MIGRATIONS[store][i](data);
   }
   return { kind: 'ok', data };
