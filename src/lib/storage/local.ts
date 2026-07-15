@@ -85,7 +85,9 @@ export class LocalStorageAdapter implements StorageAdapter {
       write('library', library);
       write('progress', progress);
     }
-    const p = prefs.kind === 'ok' ? (prefs.data as Prefs) : DEFAULT_PREFS;
+    // Spread over defaults so prefs saved before a new field existed stay valid.
+    const p: Prefs =
+      prefs.kind === 'ok' ? { ...DEFAULT_PREFS, ...(prefs.data as Partial<Prefs>) } : DEFAULT_PREFS;
     return { library, progress, prefs: p };
   }
 

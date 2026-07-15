@@ -5,6 +5,7 @@
   import TrackView from './lib/components/TrackView.svelte';
   import EditorView from './lib/components/EditorView.svelte';
   import PasteModal from './lib/components/PasteModal.svelte';
+  import Dialog from './lib/components/Dialog.svelte';
   import Toast from './lib/components/Toast.svelte';
 
   let { app }: { app: AppState } = $props();
@@ -55,6 +56,8 @@
   {#if app.pasteOpen}
     <PasteModal />
   {/if}
+
+  <Dialog />
 
   {#if app.toast}
     <Toast />

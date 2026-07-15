@@ -30,7 +30,25 @@
     });
     app.showToast(`${sectionName} · ${t.row} ${rowNum} ${t.rowDone}`, true);
   }
+
+  /** Spacebar marks the current row done — but never while typing, while a
+   *  modal is open, or when an interactive element would handle the key. */
+  function onKeydown(e: KeyboardEvent) {
+    if (e.key !== ' ' || e.repeat) return;
+    if (app.pasteOpen || app.dialog) return;
+    const el = e.target;
+    if (
+      el instanceof HTMLElement &&
+      (el.isContentEditable || el.closest('input, textarea, select, button, a'))
+    ) {
+      return;
+    }
+    e.preventDefault();
+    markCurrentDone();
+  }
 </script>
+
+<svelte:window onkeydown={onKeydown} />
 
 <div class="view">
   <div class="header">
@@ -74,7 +92,13 @@
   </div>
 
   {#if pos}
-    <button class="fab" onclick={markCurrentDone}>
+    <!-- Left-handed mode: FAB is fixed, so keep it clear of the open sidebar. -->
+    <button
+      class="fab"
+      class:lefty={app.prefs.leftHanded}
+      style:left={app.prefs.leftHanded && app.isWide && app.sidebarOpen ? '312px' : undefined}
+      onclick={markCurrentDone}
+    >
       <span class="fabcheck">✓</span>
       <span>{t.row} {pos.ri + 1} {t.rowDone}</span>
     </button>
@@ -245,6 +269,10 @@
     font-family: inherit;
     box-shadow: 0 8px 28px var(--accent-glow);
     cursor: pointer;
+  }
+  .fab.lefty {
+    right: auto;
+    left: 20px;
   }
   .fab:hover {
     transform: translateY(-3px);

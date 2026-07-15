@@ -31,6 +31,42 @@ describe('app shell', () => {
     expect(app.activeDone.size).toBe(before);
   });
 
+  it('spacebar marks the current row done', async () => {
+    const app = await boot();
+    const user = userEvent.setup();
+    const before = app.activeDone.size;
+    await user.keyboard(' ');
+    expect(app.activeDone.size).toBe(before + 1);
+  });
+
+  it('spacebar is inert while a dialog is open', async () => {
+    const app = await boot();
+    const user = userEvent.setup();
+    const before = app.activeDone.size;
+    const pending = app.confirm('open');
+    await user.keyboard(' ');
+    expect(app.activeDone.size).toBe(before);
+    app.closeDialog(false);
+    await pending;
+  });
+
+  it('deleting a pattern goes through the styled dialog', async () => {
+    const app = await boot();
+    const user = userEvent.setup();
+    const count = app.library.patterns.length;
+    await user.click(screen.getAllByRole('button', { name: '⋯' })[0]);
+    await user.click(screen.getByRole('button', { name: /^delete$/i })); // menu item
+    // Styled dialog replaces window.confirm; cancel first, then confirm.
+    expect(screen.getByText(/delete “winter socks”\?/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /cancel/i }));
+    expect(app.library.patterns.length).toBe(count);
+    await user.click(screen.getAllByRole('button', { name: '⋯' })[0]);
+    await user.click(screen.getByRole('button', { name: /^delete$/i }));
+    await user.click(screen.getByRole('dialog').querySelector('.primary') as HTMLElement);
+    expect(app.library.patterns.length).toBe(count - 1);
+    expect(app.dialog).toBeNull();
+  });
+
   it('editor round-trips a pattern rename', async () => {
     const app = await boot();
     const user = userEvent.setup();

@@ -8,6 +8,18 @@ export interface ToastState {
   undoable: boolean;
 }
 
+/** In-app replacement for window.confirm / window.prompt, rendered by Dialog.svelte. */
+export interface DialogState {
+  kind: 'confirm' | 'prompt';
+  title: string;
+  message: string;
+  confirmLabel: string;
+  danger: boolean;
+  initial: string; // prompt only
+  placeholder: string; // prompt only
+  resolve: (value: boolean | string | null) => void;
+}
+
 const UNDO_CAP = 40;
 
 interface Snapshot {
@@ -31,6 +43,7 @@ export class AppState {
   pasteOpen = $state(false);
   pasteText = $state('');
   canUndo = $state(false);
+  dialog = $state<DialogState | null>(null);
 
   #storage: StorageAdapter;
   #undoStack: Snapshot[] = []; // non-reactive; canUndo mirrors its emptiness
@@ -104,6 +117,55 @@ export class AppState {
     }, 4000);
   }
 
+  /** Styled window.confirm. Resolves true when the user confirms. */
+  confirm(
+    message: string,
+    opts?: { title?: string; confirmLabel?: string; danger?: boolean },
+  ): Promise<boolean> {
+    this.dialog?.resolve(this.dialog.kind === 'confirm' ? false : null);
+    return new Promise((resolve) => {
+      this.dialog = {
+        kind: 'confirm',
+        title: opts?.title ?? '',
+        message,
+        confirmLabel: opts?.confirmLabel ?? this.t.ok,
+        danger: opts?.danger ?? false,
+        initial: '',
+        placeholder: '',
+        resolve: (v) => resolve(v === true),
+      };
+    });
+  }
+
+  /** Styled window.prompt. Resolves the entered string, or null on cancel. */
+  prompt(
+    message: string,
+    initial = '',
+    opts?: { title?: string; confirmLabel?: string; placeholder?: string },
+  ): Promise<string | null> {
+    this.dialog?.resolve(this.dialog.kind === 'confirm' ? false : null);
+    return new Promise((resolve) => {
+      this.dialog = {
+        kind: 'prompt',
+        title: opts?.title ?? '',
+        message,
+        confirmLabel: opts?.confirmLabel ?? this.t.ok,
+        danger: false,
+        initial,
+        placeholder: opts?.placeholder ?? '',
+        resolve: (v) => resolve(typeof v === 'string' ? v : null),
+      };
+    });
+  }
+
+  /** Called by Dialog.svelte: settle the pending promise and close. */
+  closeDialog(value: boolean | string | null): void {
+    const d = this.dialog;
+    if (!d) return;
+    this.dialog = null;
+    d.resolve(value);
+  }
+
   setLang(lang: Lang): void {
     this.prefs = { ...this.prefs, lang };
     void this.#storage.savePrefs($state.snapshot(this.prefs));
@@ -111,6 +173,11 @@ export class AppState {
 
   toggleDark(): void {
     this.prefs = { ...this.prefs, dark: !this.prefs.dark };
+    void this.#storage.savePrefs($state.snapshot(this.prefs));
+  }
+
+  toggleLeftHanded(): void {
+    this.prefs = { ...this.prefs, leftHanded: !this.prefs.leftHanded };
     void this.#storage.savePrefs($state.snapshot(this.prefs));
   }
 

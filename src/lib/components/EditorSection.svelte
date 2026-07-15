@@ -33,6 +33,22 @@
   let ry = $state('');
   let rn = $state('');
 
+  // On narrow screens the focused row input expands to full width (see the
+  // media query below). Collapse is delayed past blur so that a tap on one of
+  // the row's icon buttons lands before the layout snaps back.
+  let focusedRow = $state<number | null>(null);
+  let blurTimer: ReturnType<typeof setTimeout> | undefined;
+
+  function onRowFocus(ri: number) {
+    clearTimeout(blurTimer);
+    focusedRow = ri;
+  }
+
+  function onRowBlur() {
+    clearTimeout(blurTimer);
+    blurTimer = setTimeout(() => (focusedRow = null), 250);
+  }
+
   /** Applies a pure pattern op inside app.mutate, pruning stale done-ids.
    *  Returns false when the op was a no-op (edge move, invalid range). */
   function patch(fn: (p: Pattern) => Pattern | null, opts?: { undoable?: boolean }): boolean {
@@ -64,19 +80,24 @@
     patch((p) => setRowText(p, si, ri, value), { undoable: false });
   }
 
-  function onDeleteSection() {
-    if (
-      section.rows.length &&
-      !window.confirm(fmt(t.confirmDelSec, { name: section.name, n: section.rows.length }))
-    ) {
-      return;
+  async function onDeleteSection() {
+    if (section.rows.length) {
+      const ok = await app.confirm(
+        fmt(t.confirmDelSec, { name: section.name, n: section.rows.length }),
+        { title: t.delete, confirmLabel: t.delete, danger: true },
+      );
+      if (!ok) return;
     }
     patch((p) => deleteSection(p, si));
     app.showToast(t.secDel, true);
   }
 
-  function onDupN(ri: number) {
-    const n = parseInt(window.prompt(fmt(t.promptCopies, { r: ri + 1 }), '4') ?? '', 10);
+  async function onDupN(ri: number) {
+    const answer = await app.prompt(fmt(t.promptCopies, { r: ri + 1 }), '4', {
+      title: t.dupRowN,
+      confirmLabel: t.apply,
+    });
+    const n = parseInt(answer ?? '', 10);
     if (!n || n < 1) return;
     patch((p) => duplicateRow(p, si, ri, n));
     app.showToast(fmt(t.addedCopies, { n }), true);
@@ -120,12 +141,14 @@
   </div>
 
   {#each section.rows as row, ri (row.id)}
-    <div class="rowline">
+    <div class="rowline" class:expanded={focusedRow === ri}>
       <div class="rownum">{ri + 1}</div>
       <input
         class="rowtext"
         value={row.text}
         oninput={(e) => onRowText(ri, e.currentTarget.value)}
+        onfocus={() => onRowFocus(ri)}
+        onblur={onRowBlur}
         placeholder={t.phRow}
       />
       <button class="icon" title={t.moveUp} onclick={() => patch((p) => moveRow(p, si, ri, -1))}
@@ -225,6 +248,21 @@
     background: var(--inputbg);
     color: var(--ink);
     font-family: inherit;
+  }
+  /* On narrow screens the focused row input takes the full width (next to the
+     row number) and the icon buttons wrap to a second line below it. */
+  @media (max-width: 640px) {
+    .rowline {
+      flex-wrap: wrap;
+    }
+    .rowline.expanded .rowtext {
+      flex-basis: calc(100% - 32px);
+      font-size: 17px;
+      padding: 12px;
+    }
+    .rowline.expanded .icon:first-of-type {
+      margin-left: 32px;
+    }
   }
   .secfoot {
     display: flex;

@@ -1,5 +1,5 @@
 import type { Library, Prefs, ProgressMap } from '../model/types';
-import { SCHEMA_VERSION, type AppData } from './adapter';
+import { DEFAULT_PREFS, SCHEMA_VERSION, type AppData } from './adapter';
 import { MIGRATIONS } from './local';
 
 export interface ExportFile {
@@ -44,7 +44,12 @@ export function parseImport(text: string): AppData {
     progress = MIGRATIONS.progress[i](progress);
     prefs = MIGRATIONS.prefs[i](prefs);
   }
-  return { library: library as Library, progress: progress as ProgressMap, prefs: prefs as Prefs };
+  return {
+    library: library as Library,
+    progress: progress as ProgressMap,
+    // Spread over defaults: older export files may predate newer pref fields.
+    prefs: { ...DEFAULT_PREFS, ...(prefs as Partial<Prefs>) },
+  };
 }
 
 export function exportFilename(now: Date): string {

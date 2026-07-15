@@ -75,6 +75,52 @@ describe('AppState.undo', () => {
   });
 });
 
+describe('AppState dialogs', () => {
+  it('confirm resolves true when confirmed and clears the dialog', async () => {
+    const app = await boot();
+    const p = app.confirm('Sure?', { confirmLabel: 'Yes', danger: true });
+    expect(app.dialog).toMatchObject({ kind: 'confirm', message: 'Sure?', danger: true });
+    app.closeDialog(true);
+    expect(app.dialog).toBeNull();
+    await expect(p).resolves.toBe(true);
+  });
+  it('confirm resolves false when cancelled', async () => {
+    const app = await boot();
+    const p = app.confirm('Sure?');
+    app.closeDialog(false);
+    await expect(p).resolves.toBe(false);
+  });
+  it('prompt resolves the entered string, or null on cancel', async () => {
+    const app = await boot();
+    const p1 = app.prompt('Name?', 'initial');
+    expect(app.dialog).toMatchObject({ kind: 'prompt', initial: 'initial' });
+    app.closeDialog('typed');
+    await expect(p1).resolves.toBe('typed');
+    const p2 = app.prompt('Name?');
+    app.closeDialog(null);
+    await expect(p2).resolves.toBeNull();
+  });
+});
+
+describe('AppState.toggleLeftHanded', () => {
+  it('flips the pref and persists it', async () => {
+    const app = await boot();
+    expect(app.prefs.leftHanded).toBe(false);
+    app.toggleLeftHanded();
+    expect(app.prefs.leftHanded).toBe(true);
+    const reloaded = await new LocalStorageAdapter().load();
+    expect(reloaded.prefs.leftHanded).toBe(true);
+  });
+  it('prefs saved before the field existed load with the default', async () => {
+    localStorage.setItem(
+      'garnprjon.prefs',
+      JSON.stringify({ v: 1, data: { lang: 'is', dark: true } }),
+    );
+    const app = await boot();
+    expect(app.prefs).toEqual({ lang: 'is', dark: true, leftHanded: false });
+  });
+});
+
 describe('AppState.showToast', () => {
   it('replaces an existing toast', async () => {
     const app = await boot();

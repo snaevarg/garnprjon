@@ -25,4 +25,5 @@ export type Lang = 'en' | 'is' | 'pl';
 export interface Prefs {
   lang: Lang;
   dark: boolean;
+  leftHanded: boolean;
 }

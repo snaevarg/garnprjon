@@ -40,10 +40,14 @@
     app.accountMenu = false;
   }
 
-  function renamePattern(e: Event, p: Pattern) {
+  async function renamePattern(e: Event, p: Pattern) {
     e.stopPropagation();
-    const n = window.prompt(t.phName, p.name);
     app.menuFor = null;
+    const n = await app.prompt('', p.name, {
+      title: t.rename,
+      confirmLabel: t.rename,
+      placeholder: t.phName,
+    });
     if (n && n.trim()) {
       app.mutate((lib) => {
         lib.patterns.find((x) => x.id === p.id)!.name = n.trim();
@@ -63,10 +67,15 @@
     app.showToast(t.patDup, true);
   }
 
-  function deletePattern(e: Event, p: Pattern) {
+  async function deletePattern(e: Event, p: Pattern) {
     e.stopPropagation();
     app.menuFor = null;
-    if (!window.confirm(fmt(t.confirmDelPat, { name: p.name }))) return;
+    const ok = await app.confirm(fmt(t.confirmDelPat, { name: p.name }), {
+      title: t.delete,
+      confirmLabel: t.delete,
+      danger: true,
+    });
+    if (!ok) return;
     app.mutate((lib, prog) => {
       lib.patterns = lib.patterns.filter((x) => x.id !== p.id);
       delete prog[p.id];
@@ -128,7 +137,12 @@
     if (fileInput) fileInput.value = '';
     if (!file) return;
     const text = await file.text();
-    if (!window.confirm(t.importConfirm)) return;
+    const ok = await app.confirm(t.importConfirm, {
+      title: t.importData,
+      confirmLabel: t.import,
+      danger: true,
+    });
+    if (!ok) return;
     try {
       const data = parseImport(text);
       app.replaceAllData(data);
@@ -203,8 +217,17 @@
       {/each}
       <div class="spacer"></div>
       <button
-        class="darkbtn"
-        class:dark={app.prefs.dark}
+        class="togglebtn"
+        class:on={app.prefs.leftHanded}
+        title={t.leftHanded}
+        aria-pressed={app.prefs.leftHanded}
+        onclick={() => app.toggleLeftHanded()}
+      >
+        🫲
+      </button>
+      <button
+        class="togglebtn"
+        class:on={app.prefs.dark}
         title={t.darkMode}
         onclick={() => app.toggleDark()}
       >
@@ -402,7 +425,7 @@
     background: var(--mantle);
   }
   .menuitem.danger {
-    color: #d20f39;
+    color: var(--red);
   }
   .newpattern {
     margin-top: 6px;
@@ -472,7 +495,7 @@
   .spacer {
     flex: 1;
   }
-  .darkbtn {
+  .togglebtn {
     border: 2px solid var(--sideline);
     background: transparent;
     color: var(--ink);
@@ -482,8 +505,9 @@
     cursor: pointer;
     font-family: inherit;
   }
-  .darkbtn.dark {
+  .togglebtn.on {
     background: var(--sideactive);
+    border-color: var(--accent);
   }
   .account {
     border-top: 1px solid var(--sideline);

@@ -77,6 +77,8 @@ const en = {
   importConfirm: 'Replace all local data with the imported file? Current data will be overwritten.',
   importDone: 'Data imported',
   importInvalid: 'Could not import: not a valid Garnprjón export file',
+  ok: 'OK',
+  leftHanded: 'Left-handed mode',
 };
 
 export type Strings = typeof en;
@@ -156,6 +158,8 @@ const is: Strings = {
     'Skipta út öllum staðbundnum gögnum fyrir innfluttu skrána? Núverandi gögn verða yfirskrifuð.',
   importDone: 'Gögn flutt inn',
   importInvalid: 'Tókst ekki að flytja inn: ekki gild Garnprjón-skrá',
+  ok: 'Í lagi',
+  leftHanded: 'Örvhent stilling',
 };
 
 const pl: Strings = {
@@ -233,6 +237,8 @@ const pl: Strings = {
     'Zastąpić wszystkie lokalne dane zaimportowanym plikiem? Obecne dane zostaną nadpisane.',
   importDone: 'Dane zaimportowane',
   importInvalid: 'Nie można zaimportować: nieprawidłowy plik Garnprjón',
+  ok: 'OK',
+  leftHanded: 'Tryb leworęczny',
 };
 
 export const I18N: Record<Lang, Strings> = { en, is, pl };

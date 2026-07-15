@@ -10,7 +10,7 @@ describe('LocalStorageAdapter', () => {
     const a = new LocalStorageAdapter();
     const d = await a.load();
     expect(d.library.patterns).toHaveLength(2);
-    expect(d.prefs).toEqual({ lang: 'en', dark: false });
+    expect(d.prefs).toEqual({ lang: 'en', dark: false, leftHanded: false });
     expect(JSON.parse(localStorage.getItem('garnprjon.library')!).v).toBe(SCHEMA_VERSION);
   });
   it('round-trips saves', async () => {
@@ -19,10 +19,10 @@ describe('LocalStorageAdapter', () => {
     library.patterns[0].name = 'Renamed';
     await a.saveLibrary(library);
     await a.saveProgress(progress);
-    await a.savePrefs({ lang: 'is', dark: true });
+    await a.savePrefs({ lang: 'is', dark: true, leftHanded: true });
     const d = await new LocalStorageAdapter().load();
     expect(d.library.patterns[0].name).toBe('Renamed');
-    expect(d.prefs).toEqual({ lang: 'is', dark: true });
+    expect(d.prefs).toEqual({ lang: 'is', dark: true, leftHanded: true });
     expect(d.progress).toEqual(progress);
   });
   it('backs up corrupt data before falling back', async () => {
@@ -50,7 +50,8 @@ describe('LocalStorageAdapter', () => {
     MIGRATIONS.prefs.push((old) => ({ lang: (old as { language: string }).language, dark: false }));
     try {
       const d = await new LocalStorageAdapter().load();
-      expect(d.prefs).toEqual({ lang: 'is', dark: false });
+      // Migration output is spread over DEFAULT_PREFS, so new fields fill in.
+      expect(d.prefs).toEqual({ lang: 'is', dark: false, leftHanded: false });
     } finally {
       MIGRATIONS.prefs.length = 0;
     }

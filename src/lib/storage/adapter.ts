@@ -16,4 +16,4 @@ export interface StorageAdapter {
   savePrefs(p: Prefs): Promise<void>;
 }
 
-export const DEFAULT_PREFS: Prefs = { lang: 'en', dark: false };
+export const DEFAULT_PREFS: Prefs = { lang: 'en', dark: false, leftHanded: false };

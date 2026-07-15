@@ -17,6 +17,9 @@
   --green: #40a02b;
   --greenbg: rgba(64, 160, 43, 0.12);
   --ongreen: #ffffff;
+  --red: #d20f39;
+  --on-red: #ffffff;
+  --red-shadow: rgba(210, 15, 57, 0.27);
   --dash: #acb0be;
   --donetext: #8c8fa1;
   --sidebg: #e6e9ef;
@@ -54,6 +57,9 @@
   --green: #a6d189;
   --greenbg: rgba(166, 209, 137, 0.16);
   --ongreen: #232634;
+  --red: #e78284;
+  --on-red: #232634;
+  --red-shadow: rgba(231, 130, 132, 0.27);
   --dash: #626880;
   --donetext: #838ba7;
   --sidebg: #292c3c;
