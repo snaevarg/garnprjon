@@ -7,6 +7,15 @@ light/dark themes, and works entirely in your browser (patterns are stored local
 
 **Live app:** <https://snaevarg.github.io/garnprjon/>
 
+## Creating patterns
+
+**＋ New pattern** opens a guided wizard: enter the pattern section by section (unique rows,
+repeated blocks, setup + repeat, or open-ended "repeat until…" rows), or paste the whole
+pattern text at once. Either way you land on a review screen showing the fully expanded
+pattern exactly as the tracker will count it — tap any row to fix, split, or delete it before
+saving. Unfinished wizard sessions autosave locally as a draft, so you can close the app
+mid-transcription and pick up where you left off.
+
 ## Backing up your data
 
 Everything lives in your browser's localStorage — there is no server. Use **Export data** in

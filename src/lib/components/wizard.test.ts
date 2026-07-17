@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/svelte';
+import { render, screen, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import App from '../../App.svelte';
 import { AppState } from '../state/app.svelte';
@@ -32,6 +32,16 @@ describe('wizard', () => {
     await user.click(screen.getByRole('button', { name: /^continue$/i })); // skip note
     await user.click(screen.getByRole('button', { name: /finish/i }));
     expect(screen.getByText('Cast on 40 sts')).toBeInTheDocument(); // review shows expanded rows
+    // Review edits must work on the wizard's reactive draft ($state proxy),
+    // not just on the plain objects the component tests pass in.
+    await user.click(screen.getByText('K2, p2 rib'));
+    await user.click(screen.getByRole('button', { name: /edit row/i }));
+    const dialog = await screen.findByRole('dialog');
+    const input = within(dialog).getByRole('textbox');
+    await user.clear(input);
+    await user.type(input, 'K1, p1 rib');
+    await user.click(within(dialog).getByRole('button', { name: /^ok$/i }));
+    expect(screen.getByText('K1, p1 rib')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /save pattern/i }));
     expect(app.library.patterns.map((p) => p.name)).toContain('Test Mittens');
     expect(app.view).toBe('track');

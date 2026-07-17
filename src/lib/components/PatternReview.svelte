@@ -32,10 +32,13 @@
   // Per-section repeat-tool inputs, keyed by section id (cleared on apply):
   let repeatInputs = $state<Record<string, { x: string; y: string; n: string }>>({});
 
-  /** Apply a pure op; emit the result through onChange. Null/no-op results are ignored. */
+  /** Apply a pure op; emit the result through onChange. Null/no-op results are
+   * ignored. The prop may be a $state proxy (the wizard's draft), which
+   * structuredClone-based ops cannot clone — snapshot to a plain object first. */
   function apply(fn: (p: Pattern) => Pattern | null): boolean {
-    const next = fn(pattern);
-    if (next === null || next === pattern) return false;
+    const plain = $state.snapshot(pattern) as Pattern;
+    const next = fn(plain);
+    if (next === null || next === plain) return false;
     onChange(next);
     return true;
   }
