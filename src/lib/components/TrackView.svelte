@@ -81,6 +81,8 @@
           <div class="emptybody">{t.emptyBody}</div>
           {#if pat}
             <button class="primary" onclick={() => (app.view = 'edit')}>{t.openEditor}</button>
+          {:else}
+            <button class="primary" onclick={() => (app.view = 'wizard')}>{t.newPattern}</button>
           {/if}
         </div>
       {:else}

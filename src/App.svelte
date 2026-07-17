@@ -4,6 +4,7 @@
   import Sidebar from './lib/components/Sidebar.svelte';
   import TrackView from './lib/components/TrackView.svelte';
   import EditorView from './lib/components/EditorView.svelte';
+  import WizardView from './lib/components/WizardView.svelte';
   import PasteModal from './lib/components/PasteModal.svelte';
   import Dialog from './lib/components/Dialog.svelte';
   import Toast from './lib/components/Toast.svelte';
@@ -48,6 +49,8 @@
   <div class="main">
     {#if app.view === 'track'}
       <TrackView />
+    {:else if app.view === 'wizard'}
+      <WizardView />
     {:else}
       <EditorView />
     {/if}

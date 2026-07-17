@@ -3,7 +3,7 @@
   import type { AppState } from '../state/app.svelte';
   import type { Pattern } from '../model/types';
   import { totals } from '../model/progress';
-  import { createPattern, duplicatePattern } from '../model/ops';
+  import { duplicatePattern } from '../model/ops';
   import { fmt } from '../i18n/strings';
   import { buildExport, parseImport, exportFilename } from '../storage/export';
 
@@ -87,14 +87,9 @@
   }
 
   function newPattern() {
-    app.mutate((lib) => {
-      const p = createPattern(t.untitled, t.newSection);
-      lib.patterns.push(p);
-      lib.activePatternId = p.id;
-    });
-    app.view = 'edit';
+    app.view = 'wizard';
     app.sidebarOpen = app.isWide;
-    app.expanded = {};
+    app.menuFor = null;
   }
 
   function toggleAccount(e: Event) {
