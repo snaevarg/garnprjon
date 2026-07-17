@@ -78,4 +78,11 @@ describe('app shell', () => {
     expect(app.activePattern?.name).toBe('Summer Socks');
     expect(screen.getByRole('heading', { name: 'Summer Socks' })).toBeInTheDocument();
   });
+  it('renders a section note in the tracking view', async () => {
+    const app = await boot();
+    app.mutate((lib) => {
+      lib.patterns[0].sections[1].note = 'switch to 3mm needles';
+    });
+    expect(await screen.findByText('switch to 3mm needles')).toBeInTheDocument();
+  });
 });

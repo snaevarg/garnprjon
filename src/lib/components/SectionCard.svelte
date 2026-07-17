@@ -41,6 +41,9 @@
       <div class="seclabel">{st.done}/{st.total} {t.rows}</div>
       <div class="chevron">{expanded ? '▾' : '▸'}</div>
     </div>
+    {#if section.note}
+      <div class="secnote">{section.note}</div>
+    {/if}
     <div class="bartrack">
       <div class="bar" class:complete={st.complete} style:width="{st.pct}%"></div>
     </div>
@@ -131,6 +134,14 @@
     font-size: 18.5px;
     line-height: 1.3;
     color: var(--ink);
+  }
+  .secnote {
+    font-size: 13.5px;
+    color: var(--mut);
+    font-style: italic;
+    margin-top: 6px;
+    white-space: pre-line;
+    text-align: left;
   }
   .seclabel {
     font-size: 13.5px;

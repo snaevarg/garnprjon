@@ -76,6 +76,18 @@
     );
   }
 
+  function onNote(value: string) {
+    app.mutate(
+      (lib) => {
+        const p = lib.patterns.find((x) => x.id === patternId);
+        if (!p) return false;
+        if (value.trim()) p.sections[si].note = value;
+        else delete p.sections[si].note;
+      },
+      { undoable: false },
+    );
+  }
+
   function onRowText(ri: number, value: string) {
     patch((p) => setRowText(p, si, ri, value), { undoable: false });
   }
@@ -139,6 +151,13 @@
     >
     <button class="icon" title={t.delete} onclick={onDeleteSection}>✕</button>
   </div>
+
+  <input
+    class="secnote"
+    value={section.note ?? ''}
+    oninput={(e) => onNote(e.currentTarget.value)}
+    placeholder={t.phSectionNote}
+  />
 
   {#each section.rows as row, ri (row.id)}
     <div class="rowline" class:expanded={focusedRow === ri}>
@@ -204,6 +223,18 @@
     border-radius: 12px;
     background: var(--inputbg);
     color: var(--ink);
+  }
+  .secnote {
+    width: 100%;
+    font-size: 14px;
+    font-weight: 400;
+    padding: 9px 12px;
+    border: 2px solid var(--line);
+    border-radius: 12px;
+    background: var(--inputbg);
+    color: var(--ink);
+    font-family: inherit;
+    margin-bottom: 12px;
   }
   .icon {
     width: 34px;
