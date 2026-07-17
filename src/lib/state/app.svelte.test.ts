@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import { AppState } from './app.svelte';
 import { LocalStorageAdapter } from '../storage/local';
+import { createPattern } from '../model/ops';
+import { initialWizard } from '../wizard/types';
 
 beforeEach(() => localStorage.clear());
 afterEach(() => vi.useRealTimers());
@@ -118,6 +120,28 @@ describe('AppState.toggleLeftHanded', () => {
     );
     const app = await boot();
     expect(app.prefs).toEqual({ lang: 'is', dark: true, leftHanded: false });
+  });
+});
+
+describe('AppState wizard integration', () => {
+  it('addPattern appends, activates, persists, and shows the tracker', async () => {
+    const app = await boot();
+    app.view = 'wizard';
+    const p = createPattern('Wizard Socks', 'Cuff');
+    app.addPattern(p);
+    expect(app.activePattern?.id).toBe(p.id);
+    expect(app.view).toBe('track');
+    expect(app.canUndo).toBe(true);
+    const reloaded = await new LocalStorageAdapter().load();
+    expect(reloaded.library.patterns.map((x) => x.name)).toContain('Wizard Socks');
+  });
+
+  it('wizard draft passthrough reaches storage', async () => {
+    const app = await boot();
+    app.saveWizardDraft({ ...initialWizard(), screen: 'basics' });
+    expect((await app.loadWizardDraft())?.screen).toBe('basics');
+    app.clearWizardDraft();
+    expect(await app.loadWizardDraft()).toBeNull();
   });
 });
 

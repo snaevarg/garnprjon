@@ -1,8 +1,9 @@
 import { I18N, type Strings } from '../i18n/strings';
 import type { Lang, Library, Pattern, Prefs, ProgressMap } from '../model/types';
 import { DEFAULT_PREFS, type AppData, type StorageAdapter } from '../storage/adapter';
+import type { WizardState } from '../wizard/types';
 
-export type View = 'track' | 'edit';
+export type View = 'track' | 'edit' | 'wizard';
 export interface ToastState {
   msg: string;
   undoable: boolean;
@@ -96,6 +97,26 @@ export class AppState {
     this.progress = prog;
     void this.#storage.saveLibrary(lib);
     void this.#storage.saveProgress(prog);
+  }
+
+  /** Appends p to the library, makes it active, jumps to the tracker. Undoable. */
+  addPattern(p: Pattern): void {
+    this.mutate((lib) => {
+      lib.patterns.push(p);
+      lib.activePatternId = p.id;
+    });
+    this.view = 'track';
+    this.expanded = {};
+  }
+
+  loadWizardDraft(): Promise<WizardState | null> {
+    return this.#storage.loadWizardDraft();
+  }
+  saveWizardDraft(draft: WizardState): void {
+    void this.#storage.saveWizardDraft(draft);
+  }
+  clearWizardDraft(): void {
+    void this.#storage.clearWizardDraft();
   }
 
   undo(): void {
