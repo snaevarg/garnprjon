@@ -16,6 +16,11 @@ describe('i18n', () => {
     expect(I18N.pl.patterns).toBe('Wzory');
     expect(I18N.en.pasteHint).toContain('“Cuff:”');
   });
+  it('includes v2 wizard keys', () => {
+    expect(I18N.en.savePattern).toBe('Save pattern');
+    expect(I18N.is.stepReview).toBe('Yfirferð');
+    expect(I18N.pl.entryPaste).toBe('Wklej cały wzór');
+  });
   it('fmt replaces all occurrences of each placeholder', () => {
     expect(fmt('a {n} b {n} c {m}', { n: 2, m: 'x' })).toBe('a 2 b 2 c x');
   });
