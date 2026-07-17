@@ -1,5 +1,6 @@
 import { seed } from '../model/seed';
 import type { Library, Prefs, ProgressMap } from '../model/types';
+import { isWizardState, type WizardState } from '../wizard/types';
 import { DEFAULT_PREFS, SCHEMA_VERSION, type AppData, type StorageAdapter } from './adapter';
 
 export type Migration = (data: unknown) => unknown; // migrates v -> v+1
@@ -7,10 +8,11 @@ export type Migration = (data: unknown) => unknown; // migrates v -> v+1
 /** Migration convention: an envelope at version v is upgraded by applying
  * MIGRATIONS[store][v], [v+1], …, [SCHEMA_VERSION - 1] in order.
  * The registries are empty at v1. */
-export const MIGRATIONS: Record<'library' | 'progress' | 'prefs', Migration[]> = {
+export const MIGRATIONS: Record<'library' | 'progress' | 'prefs' | 'wizardDraft', Migration[]> = {
   library: [],
   progress: [],
   prefs: [],
+  wizardDraft: [],
 };
 
 type Store = keyof typeof MIGRATIONS;
@@ -19,6 +21,7 @@ const KEYS: Record<Store, string> = {
   library: 'garnprjon.library',
   progress: 'garnprjon.progress',
   prefs: 'garnprjon.prefs',
+  wizardDraft: 'garnprjon.wizardDraft',
 };
 
 const isEnvelope = (x: unknown): x is { v: number; data: unknown } =>
@@ -99,5 +102,23 @@ export class LocalStorageAdapter implements StorageAdapter {
   }
   async savePrefs(p: Prefs): Promise<void> {
     write('prefs', p);
+  }
+
+  async loadWizardDraft(): Promise<WizardState | null> {
+    const r = read('wizardDraft');
+    if (r.kind !== 'ok') return null;
+    if (!isWizardState(r.data)) {
+      // A draft is regenerable scratch state — unlike a library, silently
+      // dropping an unusable one is fine (no .corrupt backup).
+      localStorage.removeItem(KEYS.wizardDraft);
+      return null;
+    }
+    return r.data;
+  }
+  async saveWizardDraft(draft: WizardState): Promise<void> {
+    write('wizardDraft', draft);
+  }
+  async clearWizardDraft(): Promise<void> {
+    localStorage.removeItem(KEYS.wizardDraft);
   }
 }

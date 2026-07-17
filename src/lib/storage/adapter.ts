@@ -1,4 +1,5 @@
 import type { Library, Prefs, ProgressMap } from '../model/types';
+import type { WizardState } from '../wizard/types';
 
 export const SCHEMA_VERSION = 1;
 
@@ -14,6 +15,10 @@ export interface StorageAdapter {
   saveLibrary(lib: Library): Promise<void>;
   saveProgress(p: ProgressMap): Promise<void>;
   savePrefs(p: Prefs): Promise<void>;
+  /** Single wizard draft slot. null when absent or unusable. */
+  loadWizardDraft(): Promise<WizardState | null>;
+  saveWizardDraft(draft: WizardState): Promise<void>;
+  clearWizardDraft(): Promise<void>;
 }
 
 export const DEFAULT_PREFS: Prefs = { lang: 'en', dark: false, leftHanded: false };

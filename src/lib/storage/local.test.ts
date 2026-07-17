@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { LocalStorageAdapter, MIGRATIONS } from './local';
 import { SCHEMA_VERSION } from './adapter';
 import { seed } from '../model/seed';
+import { initialWizard } from '../wizard/types';
 
 beforeEach(() => localStorage.clear());
 
@@ -55,5 +56,35 @@ describe('LocalStorageAdapter', () => {
     } finally {
       MIGRATIONS.prefs.length = 0;
     }
+  });
+});
+
+describe('wizard draft', () => {
+  it('round-trips a draft and clears it', async () => {
+    const a = new LocalStorageAdapter();
+    const draft = {
+      ...initialWizard(),
+      screen: 'basics' as const,
+      basics: { name: 'Half Sock', size: '', notes: '' },
+    };
+    await a.saveWizardDraft(draft);
+    expect(await new LocalStorageAdapter().loadWizardDraft()).toEqual(draft);
+    await a.clearWizardDraft();
+    expect(await a.loadWizardDraft()).toBeNull();
+  });
+  it('returns null when nothing is stored', async () => {
+    expect(await new LocalStorageAdapter().loadWizardDraft()).toBeNull();
+  });
+  it('backs up corrupt draft JSON, then returns null', async () => {
+    localStorage.setItem('garnprjon.wizardDraft', '{nope');
+    expect(await new LocalStorageAdapter().loadWizardDraft()).toBeNull();
+    expect(
+      Object.keys(localStorage).some((k) => k.startsWith('garnprjon.wizardDraft.corrupt.')),
+    ).toBe(true);
+  });
+  it('discards a well-formed envelope whose payload is not a WizardState', async () => {
+    localStorage.setItem('garnprjon.wizardDraft', JSON.stringify({ v: 1, data: { hello: 1 } }));
+    expect(await new LocalStorageAdapter().loadWizardDraft()).toBeNull();
+    expect(localStorage.getItem('garnprjon.wizardDraft')).toBeNull();
   });
 });
