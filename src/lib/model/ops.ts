@@ -3,6 +3,8 @@ import type { Pattern, Row } from './types';
 
 const clone = <T>(x: T): T => structuredClone(x);
 const freshRow = (text: string): Row => ({ id: uid(), text });
+/** Copies the whole row object (future fields survive) with a fresh id. */
+const cloneRow = (r: Row): Row => ({ ...structuredClone(r), id: uid() });
 
 export function createPattern(name: string, firstSectionName: string): Pattern {
   return {
@@ -74,7 +76,7 @@ export function deleteRow(p: Pattern, si: number, ri: number): Pattern {
 export function duplicateRow(p: Pattern, si: number, ri: number, copies: number): Pattern {
   const q = clone(p);
   const rows = q.sections[si].rows;
-  rows.splice(ri + 1, 0, ...Array.from({ length: copies }, () => freshRow(rows[ri].text)));
+  rows.splice(ri + 1, 0, ...Array.from({ length: copies }, () => cloneRow(rows[ri])));
   return q;
 }
 export function repeatRows(
@@ -90,7 +92,32 @@ export function repeatRows(
   const rows = q.sections[si].rows;
   const block = rows.slice(x - 1, y);
   const copies: Row[] = [];
-  for (let i = 0; i < n; i++) for (const r of block) copies.push(freshRow(r.text));
+  for (let i = 0; i < n; i++) for (const r of block) copies.push(cloneRow(r));
   rows.splice(y, 0, ...copies);
+  return q;
+}
+
+/** Moves rows ri.. of section si into a new section named newName inserted
+ * after si. Returns null when ri < 1 or ri >= rows.length (nothing to split). */
+export function splitSection(p: Pattern, si: number, ri: number, newName: string): Pattern | null {
+  const rows = p.sections[si].rows;
+  if (ri < 1 || ri >= rows.length) return null;
+  const q = clone(p);
+  const moved = q.sections[si].rows.splice(ri);
+  q.sections.splice(si + 1, 0, { id: uid(), name: newName, rows: moved });
+  return q;
+}
+
+/** Appends section si+1's rows (ids preserved) to section si, joins both
+ * notes with '\n' (skipping empties), removes si+1. Null when si+1 missing. */
+export function mergeSectionWithNext(p: Pattern, si: number): Pattern | null {
+  if (si < 0 || si + 1 >= p.sections.length) return null;
+  const q = clone(p);
+  const a = q.sections[si];
+  const b = q.sections[si + 1];
+  a.rows.push(...b.rows);
+  const note = [a.note, b.note].filter(Boolean).join('\n');
+  if (note) a.note = note;
+  q.sections.splice(si + 1, 1);
   return q;
 }

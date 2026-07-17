@@ -5,6 +5,10 @@ export interface Row {
 export interface Section {
   id: string;
   name: string;
+  /** Optional free-text note shown under the section header. Additive in v2;
+   * deliberately NOT a SCHEMA_VERSION bump — old data lacks it, old code
+   * ignores and preserves it (ops use structuredClone). */
+  note?: string;
   rows: Row[];
 }
 export interface Pattern {

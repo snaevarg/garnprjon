@@ -11,8 +11,10 @@ import {
   deleteRow,
   duplicateRow,
   repeatRows,
+  splitSection,
+  mergeSectionWithNext,
 } from './ops';
-import type { Pattern } from './types';
+import type { Pattern, Row } from './types';
 
 function fixture(): Pattern {
   const p = addSection(addSection(createPattern('Sock', 'Cuff'), 'Leg'), '');
@@ -97,6 +99,61 @@ describe('repeatRows', () => {
     const q = repeatRows(p, 0, 1, 1, 1)!;
     expect(q.sections[0].rows[1].text).toBe('A');
     expect(q.sections[0].rows[1].id).not.toBe(p.sections[0].rows[0].id);
+  });
+});
+
+describe('splitSection', () => {
+  it('moves rows ri.. into a new section inserted after si, ids preserved', () => {
+    const p = fixture();
+    const ids = p.sections[0].rows.map((r) => r.id);
+    const q = splitSection(p, 0, 1, 'Part 2')!;
+    expect(q.sections.map((s) => s.name)).toEqual(['Cuff', 'Part 2', 'Leg', '']);
+    expect(texts(q, 0)).toEqual(['A']);
+    expect(texts(q, 1)).toEqual(['B', 'C']);
+    expect(q.sections[1].rows.map((r) => r.id)).toEqual([ids[1], ids[2]]);
+    expect(q.sections[1].id).not.toBe(p.sections[0].id);
+  });
+  it('rejects splits that would leave an empty half', () => {
+    const p = fixture();
+    expect(splitSection(p, 0, 0, 'X')).toBeNull(); // nothing left in Cuff
+    expect(splitSection(p, 0, 3, 'X')).toBeNull(); // nothing to move
+  });
+  it('does not mutate its input', () => {
+    const p = fixture();
+    const before = JSON.stringify(p);
+    splitSection(p, 0, 1, 'X');
+    expect(JSON.stringify(p)).toBe(before);
+  });
+});
+
+describe('mergeSectionWithNext', () => {
+  it('absorbs the next section, preserving row ids and joining notes', () => {
+    const p = fixture();
+    p.sections[0].note = 'note a';
+    p.sections[1].note = 'note b';
+    const q = mergeSectionWithNext(p, 0)!;
+    expect(q.sections.map((s) => s.name)).toEqual(['Cuff', '']);
+    expect(texts(q, 0)).toEqual(['A', 'B', 'C', 'D']);
+    expect(q.sections[0].note).toBe('note a\nnote b');
+    expect(q.sections[0].rows[3].id).toBe(p.sections[1].rows[0].id);
+  });
+  it('drops empty notes instead of joining blanks', () => {
+    const q = mergeSectionWithNext(fixture(), 0)!; // neither section has a note
+    expect(q.sections[0].note).toBeUndefined();
+  });
+  it('returns null when there is no next section', () => {
+    expect(mergeSectionWithNext(fixture(), 2)).toBeNull();
+  });
+});
+
+describe('row cloning keeps future fields', () => {
+  it('duplicateRow and repeatRows copy the whole row object with a fresh id', () => {
+    const p = fixture();
+    (p.sections[0].rows[0] as Row & { future?: number }).future = 7;
+    const d = duplicateRow(p, 0, 0, 1);
+    expect((d.sections[0].rows[1] as Row & { future?: number }).future).toBe(7);
+    const r = repeatRows(p, 0, 1, 1, 1)!;
+    expect((r.sections[0].rows[1] as Row & { future?: number }).future).toBe(7);
   });
 });
 
