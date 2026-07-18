@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { currentPos, totals, sectionTotals, pruneDone } from './progress';
+import { currentPos, totals, sectionTotals, pruneDone, frogBackTo } from './progress';
 import type { Pattern } from './types';
 
 const p: Pattern = {
@@ -64,5 +64,28 @@ describe('sectionTotals', () => {
 describe('pruneDone', () => {
   it('drops ids not present in the pattern', () => {
     expect(pruneDone(p, ['r1', 'gone', 'r3'])).toEqual(['r1', 'r3']);
+  });
+});
+
+describe('frogBackTo', () => {
+  it('unmarks the tapped row and everything after it, across sections', () => {
+    const done = ['r1', 'r2', 'r3'];
+    expect(frogBackTo(p, done, 'r2')).toEqual(['r1']);
+  });
+  it('frogging the first done row empties progress', () => {
+    expect(frogBackTo(p, ['r1', 'r2'], 'r1')).toEqual([]);
+  });
+  it('keeps done rows before the tap even with gaps', () => {
+    // r3 done, r2 not (edge state after edits): frog at r3 keeps r1
+    expect(frogBackTo(p, ['r1', 'r3'], 'r3')).toEqual(['r1']);
+  });
+  it('returns null for unknown or not-done rows', () => {
+    expect(frogBackTo(p, ['r1'], 'zz')).toBeNull();
+    expect(frogBackTo(p, ['r1'], 'r2')).toBeNull();
+  });
+  it('does not mutate its input', () => {
+    const done = ['r1', 'r2'];
+    frogBackTo(p, done, 'r1');
+    expect(done).toEqual(['r1', 'r2']);
   });
 });

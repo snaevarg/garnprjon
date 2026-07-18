@@ -43,6 +43,17 @@ export function sectionTotals(
   return { ...t, complete: t.total > 0 && t.done === t.total };
 }
 
+/** Returns doneIds minus rowId and every row at-or-after it in pattern order
+ * (across sections). Null when rowId isn't in the pattern or isn't done. */
+export function frogBackTo(p: Pattern, doneIds: string[], rowId: string): string[] | null {
+  if (!doneIds.includes(rowId)) return null;
+  const order = p.sections.flatMap((s) => s.rows.map((r) => r.id));
+  const at = order.indexOf(rowId);
+  if (at === -1) return null;
+  const cut = new Set(order.slice(at));
+  return doneIds.filter((id) => !cut.has(id));
+}
+
 export function pruneDone(p: Pattern, doneIds: string[]): string[] {
   const present = new Set(p.sections.flatMap((s) => s.rows.map((r) => r.id)));
   return doneIds.filter((id) => present.has(id));
