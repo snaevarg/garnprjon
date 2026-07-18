@@ -50,6 +50,9 @@ export class AppState {
   canUndo = $state(false);
   dialog = $state<DialogState | null>(null);
 
+  /** Invoked (if set) after every mutate() and undo() commit. */
+  afterMutate: (() => void) | null = null;
+
   #storage: StorageAdapter;
   #undoStack: Snapshot[] = []; // non-reactive; canUndo mirrors its emptiness
   #toastTimer: ReturnType<typeof setTimeout> | undefined;
@@ -106,6 +109,7 @@ export class AppState {
     this.progress = prog;
     void this.#storage.saveLibrary(lib);
     void this.#storage.saveProgress(prog);
+    this.afterMutate?.();
   }
 
   /** Recompute meta for a before -> after transition and persist it. */
@@ -177,6 +181,18 @@ export class AppState {
     void this.#storage.saveLibrary(snap.library);
     void this.#storage.saveProgress(snap.progress);
     this.showToast(this.t.undone, false);
+    this.afterMutate?.();
+  }
+
+  /** Sync pull results: replace data + persist WITHOUT clearing the undo stack
+   * (an undo after a pull is just another local edit; LWW reconciles it). */
+  applySyncResult(data: { library: Library; progress: ProgressMap; meta: MetaMap }): void {
+    this.library = data.library;
+    this.progress = data.progress;
+    this.meta = data.meta;
+    void this.#storage.saveLibrary(data.library);
+    void this.#storage.saveProgress(data.progress);
+    void this.#storage.saveMeta(data.meta);
   }
 
   showToast(msg: string, undoable: boolean): void {
