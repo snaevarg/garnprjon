@@ -25,6 +25,12 @@
   });
 
   $effect(() => {
+    const onOnline = () => account?.requestSync();
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  });
+
+  $effect(() => {
     const mq = window.matchMedia('(min-width: 900px)');
     const onChange = () => (app.isWide = mq.matches);
     app.isWide = mq.matches;
