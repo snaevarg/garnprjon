@@ -1,6 +1,7 @@
 <script lang="ts">
   import { getContext } from 'svelte';
   import type { AppState } from '../state/app.svelte';
+  import type { AccountState } from '../state/account.svelte';
   import type { Pattern } from '../model/types';
   import { totals } from '../model/progress';
   import { duplicatePattern } from '../model/ops';
@@ -8,7 +9,26 @@
   import { buildExport, parseImport, exportFilename } from '../storage/export';
 
   const app = getContext<AppState>('app');
+  const account = getContext<AccountState | null>('account');
   const t = $derived(app.t);
+
+  const syncLabel = $derived(
+    !account || !account.session
+      ? ''
+      : account.syncStatus === 'syncing'
+        ? t.syncing
+        : account.syncStatus === 'offline'
+          ? t.syncOffline
+          : account.syncStatus === 'error'
+            ? t.syncError
+            : t.syncedOk,
+  );
+  const hasLocalOnly = $derived(app.library.patterns.some((p) => app.meta[p.id]?.localOnly));
+  const showHint = $derived(
+    (!account || !account.session) &&
+      app.library.patterns.length >= 2 &&
+      !app.prefs.hintAccountDismissed,
+  );
 
   let fileInput: HTMLInputElement | undefined = $state();
 
@@ -98,12 +118,6 @@
     app.menuFor = null;
   }
 
-  function signOut(e: Event) {
-    e.stopPropagation();
-    app.accountMenu = false;
-    app.showToast(t.mockSignin, false);
-  }
-
   function exportData(e: Event) {
     e.stopPropagation();
     app.accountMenu = false;
@@ -172,7 +186,14 @@
           <div class="itemrow">
             <div class="itemtext">
               <div class="itemname">{p.name}</div>
-              <div class="itemlabel">{progLabel(p)}</div>
+              <div class="itemlabel">
+                {progLabel(p)}
+                {#if app.meta[p.id]?.localOnly}
+                  <span class="badge2">{t.deviceOnly}</span>
+                {:else if account?.overLimit.includes(p.id)}
+                  <span class="badge2">{t.notSyncedCap}</span>
+                {/if}
+              </div>
             </div>
             <button class="dots" onclick={(e) => toggleMenu(e, p.id)}>⋯</button>
           </div>
@@ -208,6 +229,22 @@
         <span>{t.importPdf}</span>
         <span class="soon">{t.soon}</span>
       </button>
+
+      {#if showHint}
+        <div class="hintcard">
+          <div class="hinttitle">{t.hintTitle}</div>
+          <div class="hintbody">{t.hintBody}</div>
+          <div class="hintrow">
+            {#if account}
+              <button class="hintsignin" onclick={() => (account.sheetOpen = true)}
+                >{t.signIn}</button
+              >
+            {/if}
+            <button class="hintdismiss" onclick={() => app.dismissAccountHint()}>{t.dismiss}</button
+            >
+          </div>
+        </div>
+      {/if}
     </div>
 
     <div class="langbar">
@@ -241,18 +278,66 @@
     <div class="account">
       {#if app.accountMenu}
         <div class="accmenu">
-          <div class="signedin">{t.signedInAs}</div>
-          <button class="menuitem" onclick={exportData}>{t.exportData}</button>
-          <button class="menuitem" onclick={pickImportFile}>{t.importData}</button>
-          <button class="menuitem" onclick={signOut}>{t.signOut}</button>
+          {#if account?.session}
+            <div class="signedin">
+              {fmt(t.signedInAsEmail, { email: account.session.email ?? '' })}
+            </div>
+            <div class="signedin">{syncLabel}</div>
+            {#if hasLocalOnly}
+              <button
+                class="menuitem"
+                onclick={(e) => (e.stopPropagation(), account.importDevicePatterns())}
+                >{t.importDevice}</button
+              >
+            {/if}
+            <button class="menuitem" onclick={exportData}>{t.exportData}</button>
+            <button class="menuitem" onclick={pickImportFile}>{t.importData}</button>
+            <button
+              class="menuitem"
+              onclick={(e) => (
+                e.stopPropagation(),
+                (app.accountMenu = false),
+                account.signOutFlow()
+              )}>{t.signOut}</button
+            >
+            <button
+              class="menuitem danger"
+              onclick={(e) => (
+                e.stopPropagation(),
+                (app.accountMenu = false),
+                account.deleteAccountFlow()
+              )}>{t.deleteAccount}</button
+            >
+          {:else}
+            <div class="signedin">{t.localNote}</div>
+            {#if account}
+              <button
+                class="menuitem"
+                onclick={(e) => (
+                  e.stopPropagation(),
+                  (app.accountMenu = false),
+                  (account.sheetOpen = true)
+                )}>{t.signIn}</button
+              >
+            {/if}
+            <button class="menuitem" onclick={exportData}>{t.exportData}</button>
+            <button class="menuitem" onclick={pickImportFile}>{t.importData}</button>
+          {/if}
+          <a class="menuitem plain" href="privacy.html" target="_blank" rel="noreferrer"
+            >{t.privacyPolicy}</a
+          >
         </div>
       {/if}
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
       <div class="accrow" onclick={toggleAccount}>
-        <div class="avatar">AV</div>
+        <div class="avatar">{account?.session?.email?.[0]?.toUpperCase() ?? '🧶'}</div>
         <div class="accinfo">
-          <div class="accname">Astrid Vala</div>
-          <div class="accplan">{t.freePlan}</div>
+          <div class="accname">
+            {account?.session ? (account.session.email ?? '') : t.notSignedIn}
+          </div>
+          <div class="accplan">
+            {account?.session ? (account.tier === 'paid' ? t.paidPlan : t.freePlan) : t.localData}
+          </div>
         </div>
         <div class="caret">▾</div>
       </div>
@@ -430,6 +515,9 @@
   .menuitem.danger {
     color: var(--red);
   }
+  .menuitem.plain {
+    text-decoration: none;
+  }
   .newpattern {
     margin-top: 6px;
     border: none;
@@ -471,6 +559,60 @@
     color: var(--mut);
     border-radius: 9999px;
     padding: 2px 8px;
+  }
+  .badge2 {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    background: var(--sideactive);
+    color: var(--mut);
+    border-radius: 9999px;
+    padding: 2px 8px;
+  }
+  .hintcard {
+    margin-top: 8px;
+    border: 2px dashed var(--dash);
+    border-radius: 12px;
+    padding: 12px;
+  }
+  .hinttitle {
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--ink);
+  }
+  .hintbody {
+    font-size: 13px;
+    color: var(--mut);
+    margin: 4px 0 8px;
+  }
+  .hintrow {
+    display: flex;
+    gap: 8px;
+  }
+  .hintsignin {
+    border: none;
+    background: var(--accent);
+    color: var(--on-accent);
+    border-radius: 12px;
+    padding: 7px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    box-shadow: 0 3px 12px var(--accent-shadow);
+  }
+  .hintdismiss {
+    border: none;
+    border-radius: 9999px;
+    padding: 7px 12px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    letter-spacing: 0.04em;
+    background: transparent;
+    color: var(--mut);
   }
   .langbar {
     border-top: 1px solid var(--sideline);

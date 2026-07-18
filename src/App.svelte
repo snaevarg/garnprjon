@@ -1,7 +1,10 @@
 <script lang="ts">
   import { setContext } from 'svelte';
   import type { AppState } from './lib/state/app.svelte';
+  import type { AccountState } from './lib/state/account.svelte';
+  import { sendMagicLink, signInWithGoogle } from './lib/auth/auth';
   import Sidebar from './lib/components/Sidebar.svelte';
+  import AuthSheet from './lib/components/AuthSheet.svelte';
   import TrackView from './lib/components/TrackView.svelte';
   import EditorView from './lib/components/EditorView.svelte';
   import WizardView from './lib/components/WizardView.svelte';
@@ -9,10 +12,12 @@
   import Dialog from './lib/components/Dialog.svelte';
   import Toast from './lib/components/Toast.svelte';
 
-  let { app }: { app: AppState } = $props();
+  let { app, account = null }: { app: AppState; account?: AccountState | null } = $props();
   // The AppState instance is injected once at mount and never replaced.
   // svelte-ignore state_referenced_locally
   setContext('app', app);
+  // svelte-ignore state_referenced_locally
+  setContext('account', account);
 
   $effect(() => {
     document.documentElement.dataset.theme = app.prefs.dark ? 'dark' : 'light';
@@ -58,6 +63,14 @@
 
   {#if app.pasteOpen}
     <PasteModal />
+  {/if}
+
+  {#if account?.sheetOpen}
+    <AuthSheet
+      onGoogle={signInWithGoogle}
+      onEmail={sendMagicLink}
+      onClose={() => (account.sheetOpen = false)}
+    />
   {/if}
 
   <Dialog />

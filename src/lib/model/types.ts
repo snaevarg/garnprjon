@@ -44,4 +44,7 @@ export interface Prefs {
   lang: Lang;
   dark: boolean;
   leftHanded: boolean;
+  /** v3: sidebar account hint card dismissed. Optional + additive — old prefs
+   * envelopes stay valid (load() spreads over DEFAULT_PREFS). */
+  hintAccountDismissed?: boolean;
 }

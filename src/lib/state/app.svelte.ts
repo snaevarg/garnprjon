@@ -292,6 +292,11 @@ export class AppState {
     void this.#storage.savePrefs($state.snapshot(this.prefs));
   }
 
+  dismissAccountHint(): void {
+    this.prefs = { ...this.prefs, hintAccountDismissed: true };
+    void this.#storage.savePrefs($state.snapshot(this.prefs));
+  }
+
   /** Wipe to a clean anonymous state (sign-out "remove"). Does NOT fire
    * afterMutate — a local wipe must never be treated as content edits to sync.
    * Note: load() reseeds the sample patterns only when the library KEY is
