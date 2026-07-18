@@ -145,6 +145,50 @@ describe('AppState wizard integration', () => {
   });
 });
 
+describe('meta maintenance', () => {
+  it('mutate() reconciles meta and persists it', async () => {
+    const app = await boot();
+    const pid = app.library.patterns[0].id;
+    const rowId = app.library.patterns[0].sections[0].rows[0].id;
+    app.mutate((lib, prog) => {
+      prog[pid] = [rowId];
+    });
+    expect(app.meta[pid].startedAt).toBeTruthy();
+    expect(app.meta[pid].updatedAt).toBeTruthy();
+    const reloaded = await new LocalStorageAdapter().load();
+    expect(reloaded.meta).toEqual($state.snapshot(app.meta)); // adapter received the write
+  });
+  it('completing every row sets justCompleted and completedAt; undo clears both', async () => {
+    const app = await boot();
+    const p = app.library.patterns[0];
+    const allIds = p.sections.flatMap((s) => s.rows.map((r) => r.id));
+    app.mutate((lib, prog) => {
+      prog[p.id] = allIds;
+    });
+    expect(app.justCompleted).toBe(p.id);
+    expect(app.meta[p.id].completedAt).toBeTruthy();
+    app.undo();
+    expect(app.justCompleted).toBeNull();
+    expect(app.meta[p.id].completedAt).toBeUndefined();
+  });
+  it('deleting a pattern drops its meta', async () => {
+    const app = await boot();
+    const pid = app.library.patterns[0].id;
+    app.mutate((lib, prog) => {
+      lib.patterns = lib.patterns.filter((x) => x.id !== pid);
+      delete prog[pid];
+    });
+    expect(app.meta[pid]).toBeUndefined();
+  });
+  it('replaceAllData rebuilds meta from scratch with fresh timestamps', async () => {
+    const app = await boot();
+    const lib = $state.snapshot(app.library);
+    app.replaceAllData({ library: lib, progress: {}, prefs: $state.snapshot(app.prefs) });
+    expect(Object.keys(app.meta).sort()).toEqual(lib.patterns.map((p) => p.id).sort());
+    expect(app.justCompleted).toBeNull();
+  });
+});
+
 describe('AppState.showToast', () => {
   it('replaces an existing toast', async () => {
     const app = await boot();

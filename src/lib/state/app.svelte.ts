@@ -1,5 +1,6 @@
 import { I18N, type Strings } from '../i18n/strings';
-import type { Lang, Library, Pattern, Prefs, ProgressMap } from '../model/types';
+import { newlyCompleted, reconcileMeta } from '../model/meta';
+import type { Lang, Library, MetaMap, Pattern, Prefs, ProgressMap } from '../model/types';
 import { DEFAULT_PREFS, type AppData, type StorageAdapter } from '../storage/adapter';
 import type { WizardState } from '../wizard/types';
 
@@ -33,6 +34,8 @@ export class AppState {
   library = $state<Library>({ patterns: [], activePatternId: null });
   progress = $state<ProgressMap>({});
   prefs = $state<Prefs>(DEFAULT_PREFS);
+  meta = $state<MetaMap>({});
+  justCompleted = $state<string | null>(null); // pattern id for the completion overlay
   // ui state
   view = $state<View>('track');
   sidebarOpen = $state(false);
@@ -59,6 +62,7 @@ export class AppState {
     this.library = data.library;
     this.progress = data.progress;
     this.prefs = data.prefs;
+    this.meta = data.meta;
   }
 
   get t(): Strings {
@@ -93,10 +97,26 @@ export class AppState {
       if (this.#undoStack.length > UNDO_CAP) this.#undoStack.shift();
       this.canUndo = true;
     }
+    const after = { library: lib, progress: prog };
+    this.#reconcileMeta(snapshot, after);
+    const completedNow = newlyCompleted(snapshot, after);
+    if (completedNow.length > 0) this.justCompleted = completedNow[0];
     this.library = lib;
     this.progress = prog;
     void this.#storage.saveLibrary(lib);
     void this.#storage.saveProgress(prog);
+  }
+
+  /** Recompute meta for a before -> after transition and persist it. */
+  #reconcileMeta(before: Snapshot, after: Snapshot): void {
+    const newMeta = reconcileMeta(
+      before,
+      after,
+      $state.snapshot(this.meta) as MetaMap,
+      new Date().toISOString(),
+    );
+    this.meta = newMeta;
+    void this.#storage.saveMeta(newMeta);
   }
 
   /** Appends p to the library, makes it active, jumps to the tracker. Undoable. */
@@ -123,6 +143,12 @@ export class AppState {
     const snap = this.#undoStack.pop();
     if (!snap) return;
     this.canUndo = this.#undoStack.length > 0;
+    const before: Snapshot = {
+      library: structuredClone($state.snapshot(this.library)),
+      progress: structuredClone($state.snapshot(this.progress)),
+    };
+    this.#reconcileMeta(before, snap);
+    this.justCompleted = null; // an undo never celebrates
     this.library = snap.library;
     this.progress = snap.progress;
     void this.#storage.saveLibrary(snap.library);
@@ -202,15 +228,24 @@ export class AppState {
     void this.#storage.savePrefs($state.snapshot(this.prefs));
   }
 
-  /** Import path: replace all three stores, persist all, clear the undo stack. */
+  /** Import path: replace all stores, persist all, clear the undo stack.
+   * Import files carry no meta — it is rebuilt with fresh timestamps here. */
   replaceAllData(data: Omit<AppData, 'meta'>): void {
     this.library = data.library;
     this.progress = data.progress;
     this.prefs = data.prefs;
     this.#undoStack.length = 0;
     this.canUndo = false;
+    this.meta = reconcileMeta(
+      { library: { patterns: [], activePatternId: null }, progress: {} },
+      { library: data.library, progress: data.progress },
+      {},
+      new Date().toISOString(),
+    );
+    this.justCompleted = null;
     void this.#storage.saveLibrary(data.library);
     void this.#storage.saveProgress(data.progress);
     void this.#storage.savePrefs(data.prefs);
+    void this.#storage.saveMeta($state.snapshot(this.meta) as MetaMap);
   }
 }
