@@ -1,7 +1,7 @@
 import { entitlements, type Tier } from '../entitlements';
 import { fmt } from '../i18n/strings';
-import { runSync } from '../sync/engine';
-import { loadSyncState, saveSyncState } from '../sync/store';
+import { planPush, runSync } from '../sync/engine';
+import { clearSyncState, loadSyncState, saveSyncState } from '../sync/store';
 import { emptySyncState, type LocalData, type SyncState, type SyncTransport } from '../sync/types';
 import type { MetaMap } from '../model/types';
 import type { SessionInfo } from '../auth/auth';
@@ -35,6 +35,7 @@ export class AccountState {
   #syncState: SyncState = emptySyncState();
   #timer: ReturnType<typeof setTimeout> | undefined;
   #running = false;
+  #capExplained = false; // one explanation per session, not per sync
 
   constructor(app: AppState, deps: AccountDeps) {
     this.#app = app;
@@ -49,6 +50,7 @@ export class AccountState {
   async #onSession(s: SessionInfo | null): Promise<void> {
     this.session = s;
     this.importOfferPending = false;
+    this.#capExplained = false;
     if (!s) {
       this.tier = 'anonymous';
       this.syncStatus = 'idle';
@@ -131,6 +133,14 @@ export class AccountState {
       this.#syncState = result.state;
       saveSyncState(s.userId, result.state);
       this.overLimit = result.state.overLimit;
+      if (result.state.overLimit.length > 0 && !this.#capExplained) {
+        this.#capExplained = true;
+        const max = entitlements(this.tier).maxSyncedPatterns;
+        void this.#app.confirm(fmt(this.#app.t.limitBody, { n: max ?? 0 }), {
+          title: this.#app.t.limitTitle,
+          confirmLabel: this.#app.t.ok,
+        });
+      }
       // Only apply if remote actually changed something (cheap deep compare).
       if (JSON.stringify(result.data) !== JSON.stringify(local)) {
         this.#app.applySyncResult(result.data);
@@ -139,6 +149,56 @@ export class AccountState {
     } finally {
       this.#running = false;
     }
+  }
+
+  async signOutFlow(): Promise<void> {
+    const s = this.session;
+    if (!s) return;
+    const t = this.#app.t;
+    await this.syncNow(); // best-effort flush
+    const pending = planPush(this.#localData(), this.#syncState);
+    if (pending.upserts.length > 0 || pending.deletes.length > 0) {
+      const ok = await this.#app.confirm(t.unsyncedWarn, {
+        title: t.signOutTitle,
+        confirmLabel: t.signOutAnyway,
+        danger: true,
+      });
+      if (!ok) return;
+    }
+    const r = await this.#app.choose(t.signOutMsg, {
+      title: t.signOutTitle,
+      confirmLabel: t.signOutRemove,
+      altLabel: t.signOutKeep,
+    });
+    if (r === null) return;
+    // Order matters: neutralize sync bookkeeping BEFORE wiping, so no code path
+    // can interpret the wipe as deletions to tombstone.
+    clearTimeout(this.#timer);
+    this.#syncState = emptySyncState();
+    clearSyncState(s.userId);
+    await this.#deps.auth.signOut(); // fires onSession(null) -> session cleared
+    if (r === 'confirm') this.#app.resetLocalData();
+  }
+
+  async deleteAccountFlow(): Promise<void> {
+    const s = this.session;
+    if (!s) return;
+    const t = this.#app.t;
+    const base = { title: t.deleteAccount, confirmLabel: t.deleteAccount, danger: true };
+    if (!(await this.#app.confirm(t.deleteConfirm1, base))) return;
+    if (!(await this.#app.confirm(t.deleteConfirm2, base))) return;
+    try {
+      await this.#deps.deleteAccount();
+    } catch {
+      this.#app.showToast(t.deleteFailed, false);
+      return;
+    }
+    clearTimeout(this.#timer);
+    this.#syncState = emptySyncState();
+    clearSyncState(s.userId);
+    await this.#deps.auth.signOut();
+    this.#app.resetLocalData();
+    this.#app.showToast(t.accountDeleted, false);
   }
 
   #localData(): LocalData {
