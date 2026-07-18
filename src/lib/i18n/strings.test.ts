@@ -31,6 +31,11 @@ describe('i18n', () => {
     expect(I18N.is.frogTitle).toBe('Rekja upp hingað');
     expect(I18N.pl.frogged).toContain('Spruto');
   });
+  it('includes v3 completion keys', () => {
+    expect(I18N.en.finishedTitle).toBe('Pattern finished!');
+    expect(I18N.is.finishedTitle).toBe('Uppskrift lokið!');
+    expect(I18N.pl.close).toBe('Zamknij');
+  });
   it('fmt replaces all occurrences of each placeholder', () => {
     expect(fmt('a {n} b {n} c {m}', { n: 2, m: 'x' })).toBe('a 2 b 2 c x');
   });

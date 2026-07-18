@@ -4,6 +4,7 @@
   import { currentPos, frogBackTo, totals } from '../model/progress';
   import { fmt } from '../i18n/strings';
   import SectionCard from './SectionCard.svelte';
+  import CompletionOverlay from './CompletionOverlay.svelte';
 
   const app = getContext<AppState>('app');
   const t = $derived(app.t);
@@ -123,6 +124,10 @@
       <span class="fabcheck">✓</span>
       <span>{t.row} {pos.ri + 1} {t.rowDone}</span>
     </button>
+  {/if}
+
+  {#if pat && app.justCompleted === pat.id}
+    <CompletionOverlay />
   {/if}
 </div>
 
