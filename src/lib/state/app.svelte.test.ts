@@ -189,6 +189,26 @@ describe('meta maintenance', () => {
   });
 });
 
+describe('duplicateFresh', () => {
+  it('creates a zero-progress copy named with a counter, active, in track view', async () => {
+    const app = await boot();
+    const src = app.library.patterns[0];
+    const count = app.library.patterns.length;
+    app.mutate((lib, prog) => {
+      prog[src.id] = [src.sections[0].rows[0].id];
+    });
+    app.view = 'edit';
+    app.duplicateFresh(src.id);
+    expect(app.library.patterns).toHaveLength(count + 1);
+    const copy = app.library.patterns[1]; // inserted right after the source
+    expect(copy.name).toBe(`${src.name} (2)`);
+    expect(app.progress[copy.id] ?? []).toEqual([]);
+    expect(app.library.activePatternId).toBe(copy.id);
+    expect(app.view).toBe('track');
+    expect(copy.sections[0].rows[0].id).not.toBe(src.sections[0].rows[0].id); // fresh ids
+  });
+});
+
 describe('AppState.showToast', () => {
   it('replaces an existing toast', async () => {
     const app = await boot();

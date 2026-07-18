@@ -187,6 +187,14 @@
             <div class="menu">
               <button class="menuitem" onclick={(e) => renamePattern(e, p)}>{t.rename}</button>
               <button class="menuitem" onclick={(e) => duplicate(e, p)}>{t.duplicate}</button>
+              <button
+                class="menuitem"
+                onclick={(e) => (
+                  e.stopPropagation(),
+                  (app.menuFor = null),
+                  app.duplicateFresh(p.id)
+                )}>{t.duplicateFresh}</button
+              >
               <button class="menuitem danger" onclick={(e) => deletePattern(e, p)}
                 >{t.delete}</button
               >

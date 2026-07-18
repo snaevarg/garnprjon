@@ -1,5 +1,6 @@
-import { I18N, type Strings } from '../i18n/strings';
+import { fmt, I18N, type Strings } from '../i18n/strings';
 import { newlyCompleted, reconcileMeta } from '../model/meta';
+import { copyName, duplicatePattern } from '../model/ops';
 import type { Lang, Library, MetaMap, Pattern, Prefs, ProgressMap } from '../model/types';
 import { DEFAULT_PREFS, type AppData, type StorageAdapter } from '../storage/adapter';
 import type { WizardState } from '../wizard/types';
@@ -127,6 +128,28 @@ export class AppState {
     });
     this.view = 'track';
     this.expanded = {};
+  }
+
+  /** Copies pattern `id` with zeroed progress, names it via copyName, inserts it
+   * after the source, makes it active, jumps to the tracker. Undoable. */
+  duplicateFresh(id: string): void {
+    let copyNm = '';
+    this.mutate((lib) => {
+      const src = lib.patterns.find((x) => x.id === id);
+      if (!src) return false;
+      const { pattern } = duplicatePattern(src, [], '');
+      pattern.name = copyName(
+        src.name,
+        lib.patterns.map((x) => x.name),
+      );
+      copyNm = pattern.name;
+      lib.patterns.splice(lib.patterns.indexOf(src) + 1, 0, pattern);
+      lib.activePatternId = pattern.id;
+    });
+    this.view = 'track';
+    this.expanded = {};
+    this.justCompleted = null;
+    this.showToast(fmt(this.t.freshReady, { name: copyNm }), true);
   }
 
   loadWizardDraft(): Promise<WizardState | null> {
