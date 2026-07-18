@@ -2,6 +2,11 @@ import type { Library, Prefs, ProgressMap } from '../model/types';
 import { DEFAULT_PREFS, SCHEMA_VERSION, type AppData } from './adapter';
 import { MIGRATIONS } from './local';
 
+/** Export files deliberately exclude the v3 meta store — the format stays
+ * v3-agnostic so files exchange cleanly with older builds. Meta is rebuilt
+ * with fresh timestamps on import (AppState.replaceAllData). */
+export type ExportData = Omit<AppData, 'meta'>;
+
 export interface ExportFile {
   app: 'garnprjon';
   v: number; // SCHEMA_VERSION at export time
@@ -11,7 +16,7 @@ export interface ExportFile {
   prefs: Prefs;
 }
 
-export function buildExport(data: AppData): string {
+export function buildExport(data: ExportData): string {
   const file: ExportFile = {
     app: 'garnprjon',
     v: SCHEMA_VERSION,
@@ -23,7 +28,7 @@ export function buildExport(data: AppData): string {
   return JSON.stringify(file, null, 2);
 }
 
-export function parseImport(text: string): AppData {
+export function parseImport(text: string): ExportData {
   let raw: unknown;
   try {
     raw = JSON.parse(text);

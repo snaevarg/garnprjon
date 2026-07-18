@@ -59,6 +59,29 @@ describe('LocalStorageAdapter', () => {
   });
 });
 
+describe('meta store', () => {
+  it('load() returns {} when no meta stored', async () => {
+    const data = await new LocalStorageAdapter().load();
+    expect(data.meta).toEqual({});
+  });
+  it('round-trips meta through its own key', async () => {
+    const a = new LocalStorageAdapter();
+    await a.saveMeta({ p1: { startedAt: 'S', updatedAt: 'U' } });
+    const raw = JSON.parse(localStorage.getItem('garnprjon.meta')!);
+    expect(raw.v).toBe(1);
+    const data = await a.load();
+    expect(data.meta).toEqual({ p1: { startedAt: 'S', updatedAt: 'U' } });
+  });
+  it('corrupt meta degrades to {} without touching the library', async () => {
+    const a = new LocalStorageAdapter();
+    await a.saveLibrary({ patterns: [], activePatternId: null });
+    localStorage.setItem('garnprjon.meta', 'not json');
+    const data = await a.load();
+    expect(data.meta).toEqual({});
+    expect(data.library.patterns).toEqual([]);
+  });
+});
+
 describe('wizard draft', () => {
   it('round-trips a draft and clears it', async () => {
     const a = new LocalStorageAdapter();

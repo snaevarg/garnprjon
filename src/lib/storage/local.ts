@@ -1,5 +1,5 @@
 import { seed } from '../model/seed';
-import type { Library, Prefs, ProgressMap } from '../model/types';
+import type { Library, MetaMap, Prefs, ProgressMap } from '../model/types';
 import { isWizardState, type WizardState } from '../wizard/types';
 import { DEFAULT_PREFS, SCHEMA_VERSION, type AppData, type StorageAdapter } from './adapter';
 
@@ -8,11 +8,15 @@ export type Migration = (data: unknown) => unknown; // migrates v -> v+1
 /** Migration convention: an envelope at version v is upgraded by applying
  * MIGRATIONS[store][v], [v+1], …, [SCHEMA_VERSION - 1] in order.
  * The registries are empty at v1. */
-export const MIGRATIONS: Record<'library' | 'progress' | 'prefs' | 'wizardDraft', Migration[]> = {
+export const MIGRATIONS: Record<
+  'library' | 'progress' | 'prefs' | 'wizardDraft' | 'meta',
+  Migration[]
+> = {
   library: [],
   progress: [],
   prefs: [],
   wizardDraft: [],
+  meta: [],
 };
 
 type Store = keyof typeof MIGRATIONS;
@@ -22,6 +26,7 @@ const KEYS: Record<Store, string> = {
   progress: 'garnprjon.progress',
   prefs: 'garnprjon.prefs',
   wizardDraft: 'garnprjon.wizardDraft',
+  meta: 'garnprjon.meta',
 };
 
 const isEnvelope = (x: unknown): x is { v: number; data: unknown } =>
@@ -75,6 +80,7 @@ export class LocalStorageAdapter implements StorageAdapter {
     const lib = read('library');
     const prog = read('progress');
     const prefs = read('prefs');
+    const m = read('meta');
 
     let library: Library;
     let progress: ProgressMap;
@@ -91,7 +97,7 @@ export class LocalStorageAdapter implements StorageAdapter {
     // Spread over defaults so prefs saved before a new field existed stay valid.
     const p: Prefs =
       prefs.kind === 'ok' ? { ...DEFAULT_PREFS, ...(prefs.data as Partial<Prefs>) } : DEFAULT_PREFS;
-    return { library, progress, prefs: p };
+    return { library, progress, prefs: p, meta: m.kind === 'ok' ? (m.data as MetaMap) : {} };
   }
 
   async saveLibrary(lib: Library): Promise<void> {
@@ -102,6 +108,9 @@ export class LocalStorageAdapter implements StorageAdapter {
   }
   async savePrefs(p: Prefs): Promise<void> {
     write('prefs', p);
+  }
+  async saveMeta(m: MetaMap): Promise<void> {
+    write('meta', m);
   }
 
   async loadWizardDraft(): Promise<WizardState | null> {

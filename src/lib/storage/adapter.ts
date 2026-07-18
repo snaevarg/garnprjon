@@ -1,4 +1,4 @@
-import type { Library, Prefs, ProgressMap } from '../model/types';
+import type { Library, MetaMap, Prefs, ProgressMap } from '../model/types';
 import type { WizardState } from '../wizard/types';
 
 export const SCHEMA_VERSION = 1;
@@ -7,6 +7,7 @@ export interface AppData {
   library: Library;
   progress: ProgressMap;
   prefs: Prefs;
+  meta: MetaMap; // {} when nothing stored
 }
 
 export interface StorageAdapter {
@@ -15,6 +16,7 @@ export interface StorageAdapter {
   saveLibrary(lib: Library): Promise<void>;
   saveProgress(p: ProgressMap): Promise<void>;
   savePrefs(p: Prefs): Promise<void>;
+  saveMeta(m: MetaMap): Promise<void>;
   /** Single wizard draft slot. null when absent or unusable. */
   loadWizardDraft(): Promise<WizardState | null>;
   saveWizardDraft(draft: WizardState): Promise<void>;

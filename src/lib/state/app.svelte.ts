@@ -203,7 +203,7 @@ export class AppState {
   }
 
   /** Import path: replace all three stores, persist all, clear the undo stack. */
-  replaceAllData(data: AppData): void {
+  replaceAllData(data: Omit<AppData, 'meta'>): void {
     this.library = data.library;
     this.progress = data.progress;
     this.prefs = data.prefs;

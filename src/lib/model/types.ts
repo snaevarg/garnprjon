@@ -25,6 +25,20 @@ export interface Library {
 /** patternId -> ids of rows marked done. Progress is deliberately separate from
  * pattern content: v3 LLM-ingested patterns arrive as bare Patterns with no progress. */
 export type ProgressMap = Record<string, string[]>;
+/** Per-pattern timestamps, stored OUTSIDE the pattern in the meta store.
+ * ISO 8601 strings. Additive v3 store — lives in its own localStorage key so
+ * old cached builds never see it (SCHEMA_VERSION stays 1). */
+export interface PatternMeta {
+  /** Set when the first row is marked done. Absent for patterns never knit. */
+  startedAt?: string;
+  /** Set when every row is done; cleared when frogging/edits reopen the pattern. */
+  completedAt?: string;
+  /** Bumped on every change to this pattern's content or progress. Sync LWW key. */
+  updatedAt: string;
+  /** Part B: user declined account import — never synced. Harmless in Part A. */
+  localOnly?: boolean;
+}
+export type MetaMap = Record<string, PatternMeta>;
 export type Lang = 'en' | 'is' | 'pl';
 export interface Prefs {
   lang: Lang;
