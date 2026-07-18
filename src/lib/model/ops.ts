@@ -32,6 +32,17 @@ export function duplicatePattern(src: Pattern, doneIds: string[], copySuffix: st
   return { pattern, doneIds: doneIds.flatMap((id) => (idMap.has(id) ? [idMap.get(id)!] : [])) };
 }
 
+/** "Name" -> "Name (2)"; "Name (2)" -> "Name (3)". Strips one trailing " (N)"
+ * to find the base, then picks the smallest counter >= 2 not in `existing`. */
+export function copyName(name: string, existing: string[]): string {
+  const m = name.match(/^(.*?)\s*\((\d+)\)$/);
+  const base = m ? m[1] : name;
+  const taken = new Set(existing);
+  let n = 2;
+  while (taken.has(`${base} (${n})`)) n++;
+  return `${base} (${n})`;
+}
+
 export function addSection(p: Pattern, name: string): Pattern {
   const q = clone(p);
   q.sections.push({ id: uid(), name, rows: [] });

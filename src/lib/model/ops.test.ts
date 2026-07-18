@@ -13,6 +13,7 @@ import {
   repeatRows,
   splitSection,
   mergeSectionWithNext,
+  copyName,
 } from './ops';
 import type { Pattern, Row } from './types';
 
@@ -175,5 +176,20 @@ describe('duplicatePattern', () => {
     for (const s of c.sections) for (const r of s.rows) expect(oldIds.has(r.id)).toBe(false);
     // progress carried across via positional remap
     expect(newDone).toEqual([c.sections[0].rows[0].id, c.sections[1].rows[0].id]);
+  });
+});
+
+describe('copyName', () => {
+  it('appends (2) to a plain name', () => {
+    expect(copyName('Sock', ['Sock'])).toBe('Sock (2)');
+  });
+  it('increments an existing counter instead of nesting', () => {
+    expect(copyName('Sock (2)', ['Sock', 'Sock (2)'])).toBe('Sock (3)');
+  });
+  it('skips taken counters', () => {
+    expect(copyName('Sock', ['Sock', 'Sock (2)', 'Sock (3)'])).toBe('Sock (4)');
+  });
+  it('fills gaps with the smallest free counter', () => {
+    expect(copyName('Sock', ['Sock', 'Sock (3)'])).toBe('Sock (2)');
   });
 });
