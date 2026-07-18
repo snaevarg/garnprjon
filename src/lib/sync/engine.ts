@@ -26,6 +26,58 @@ export function planPush(
   return { upserts, deletes };
 }
 
+export interface SyncResult {
+  data: LocalData;
+  state: SyncState;
+  status: 'ok' | 'error';
+}
+
+/** Pull -> apply -> push deletes -> push upserts (cap-aware). Transport errors
+ * yield status 'error' with whatever progress was durably made. `max` is
+ * entitlements(tier).maxSyncedPatterns. `now` supplies tombstone timestamps. */
+export async function runSync(
+  local: LocalData,
+  state: SyncState,
+  transport: SyncTransport,
+  max: number | null,
+  now: () => string,
+): Promise<SyncResult> {
+  let data = local;
+  let s = state;
+  try {
+    const rows = await transport.pull(s.lastPulledAt);
+    ({ data, state: s } = applyRemote(data, rows, s));
+
+    const { upserts, deletes } = planPush(data, s);
+    s = structuredClone(s);
+    for (const id of deletes) {
+      await transport.remove(id, now());
+      delete s.pushed[id];
+      s.overLimit = s.overLimit.filter((x) => x !== id);
+    }
+    let serverCount = Object.keys(s.pushed).length;
+    const overLimit: string[] = [];
+    for (const row of upserts) {
+      const isNew = !(row.id in s.pushed);
+      if (isNew && max !== null && serverCount >= max) {
+        overLimit.push(row.id);
+        continue;
+      }
+      const res = await transport.push(row);
+      if (res === 'limit') {
+        overLimit.push(row.id);
+        continue;
+      }
+      s.pushed[row.id] = row.updatedAt;
+      if (isNew) serverCount++;
+    }
+    s.overLimit = overLimit;
+    return { data, state: s, status: 'ok' };
+  } catch {
+    return { data, state: s, status: 'error' };
+  }
+}
+
 export function applyRemote(
   local: LocalData,
   rows: RemotePattern[],
@@ -51,6 +103,13 @@ export function applyRemote(
       }
       delete next.pushed[row.id];
       continue;
+    }
+    if (idx === -1 && !localMeta) {
+      // Absent locally but recorded as pushed with nothing newer remotely:
+      // that is a pending local deletion — leave it for planPush to tombstone
+      // instead of resurrecting our own last push.
+      const pushedAt = next.pushed[row.id];
+      if (pushedAt !== undefined && row.updatedAt <= pushedAt) continue;
     }
     const remoteWins = idx === -1 || !localMeta || row.updatedAt >= localMeta.updatedAt;
     if (!remoteWins) continue; // local dirty — planPush handles it
