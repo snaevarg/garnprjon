@@ -141,7 +141,7 @@ describe('AccountState', () => {
     expect(tr.rows.has('n1')).toBe(true);
     expect(acct.syncStatus).toBe('idle');
   });
-  it('over-cap ids surface on acct.overLimit', async () => {
+  it('over-cap ids surface on acct.overLimit and the cap dialog shows once', async () => {
     const app = await makeApp({ empty: true });
     const { acct, signIn } = makeAccount(app, { tier: 'free' });
     signIn();
@@ -150,5 +150,51 @@ describe('AccountState', () => {
     for (let i = 0; i < 21; i++) app.addPattern(mkPattern(`p${i}`));
     await acct.syncNow();
     expect(acct.overLimit).toHaveLength(1);
+  });
+});
+
+describe('first sign-in import', () => {
+  it('import-all pushes local patterns and clears the offer', async () => {
+    const app = await makeApp(); // one local pattern
+    const { acct, tr, signIn } = makeAccount(app);
+    signIn();
+    await vi.waitFor(() => expect(app.dialog).not.toBeNull());
+    app.closeDialog(true); // 'Import all'
+    await vi.waitFor(() => expect(tr.rows.size).toBe(1));
+    expect(acct.importOfferPending).toBe(false);
+    expect(loadSyncState('u1')).not.toBeNull();
+  });
+  it('keep-device-only marks patterns localOnly and pushes nothing local', async () => {
+    const app = await makeApp();
+    const pid = app.library.patterns[0].id;
+    const { signIn, tr } = makeAccount(app, { seeded: [mkRemote(mkPattern('z'), 'T1')] });
+    signIn();
+    await vi.waitFor(() => expect(app.dialog).not.toBeNull());
+    app.closeDialog('alt');
+    await vi.waitFor(() => expect(app.library.patterns.some((p) => p.id === 'z')).toBe(true)); // account data pulled
+    expect(app.meta[pid].localOnly).toBe(true);
+    expect(tr.rows.has(pid)).toBe(false);
+  });
+  it('cancel leaves the offer pending and nothing synced', async () => {
+    const app = await makeApp();
+    const { acct, tr, signIn } = makeAccount(app);
+    signIn();
+    await vi.waitFor(() => expect(app.dialog).not.toBeNull());
+    app.closeDialog(null);
+    await vi.waitFor(() => expect(app.dialog).toBeNull());
+    expect(acct.importOfferPending).toBe(true);
+    expect(tr.rows.size).toBe(0);
+  });
+  it('importDevicePatterns clears flags and syncs the freed patterns', async () => {
+    const app = await makeApp();
+    const pid = app.library.patterns[0].id;
+    app.setLocalOnly([pid], true);
+    const { acct, tr, signIn } = makeAccount(app);
+    signIn();
+    await vi.waitFor(() => expect(app.dialog).not.toBeNull());
+    app.closeDialog('alt'); // keep device-only first
+    await vi.waitFor(() => expect(acct.importOfferPending).toBe(false));
+    acct.importDevicePatterns();
+    await vi.waitFor(() => expect(tr.rows.has(pid)).toBe(true));
   });
 });

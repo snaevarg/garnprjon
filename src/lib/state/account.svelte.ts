@@ -1,4 +1,5 @@
 import { entitlements, type Tier } from '../entitlements';
+import { fmt } from '../i18n/strings';
 import { runSync } from '../sync/engine';
 import { loadSyncState, saveSyncState } from '../sync/store';
 import { emptySyncState, type LocalData, type SyncState, type SyncTransport } from '../sync/types';
@@ -58,13 +59,49 @@ export class AccountState {
     const stored = loadSyncState(s.userId);
     if (stored === null && this.#app.library.patterns.length > 0) {
       // First sign-in on a device that has local data: NEVER push without
-      // consent. Batch B6's import flow resolves this.
+      // consent. The import offer resolves this.
       this.importOfferPending = true;
+      void this.resolveImportOffer();
       return;
     }
     this.#syncState = stored ?? emptySyncState();
     if (stored === null) saveSyncState(s.userId, this.#syncState);
     await this.syncNow();
+  }
+
+  /** Runs the first-sign-in dialog when importOfferPending. Outcomes:
+   *  'confirm' -> clear all localOnly flags, fresh sync state, full sync (upsert-by-id dedup)
+   *  'alt'     -> mark ALL current patterns localOnly, fresh sync state, sync (pulls account data alongside)
+   *  null      -> leave pending (re-offered next session) */
+  async resolveImportOffer(): Promise<void> {
+    const s = this.session;
+    if (!s || !this.importOfferPending) return;
+    const t = this.#app.t;
+    const n = this.#app.library.patterns.length;
+    const r = await this.#app.choose(fmt(t.importOfferMsg, { n }), {
+      title: t.importOfferTitle,
+      confirmLabel: t.importAllBtn,
+      altLabel: t.keepLocalBtn,
+    });
+    if (r === null) return; // decide later; offer re-appears next session
+    const ids = this.#app.library.patterns.map((p) => p.id);
+    // 'confirm' clears flags deliberately — it removes stale flags left by an
+    // earlier "keep a local copy" sign-out.
+    this.#app.setLocalOnly(ids, r === 'alt');
+    this.importOfferPending = false;
+    this.#syncState = emptySyncState();
+    saveSyncState(s.userId, this.#syncState);
+    await this.syncNow();
+  }
+
+  /** Account-menu action: clears every localOnly flag and syncs. */
+  importDevicePatterns(): void {
+    const ids = this.#app.library.patterns
+      .filter((p) => this.#app.meta[p.id]?.localOnly)
+      .map((p) => p.id);
+    if (!ids.length) return;
+    this.#app.setLocalOnly(ids, false);
+    this.requestSync();
   }
 
   requestSync(): void {
