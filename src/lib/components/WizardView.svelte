@@ -326,7 +326,7 @@
   .scroll {
     flex: 1;
     overflow-y: auto;
-    padding: 16px 14px 80px;
+    padding: 16px 14px 0;
   }
   .inner {
     max-width: 680px;
@@ -494,11 +494,10 @@
   }
   .footer {
     position: sticky;
-    bottom: -80px;
+    bottom: 0;
     z-index: 10;
     background: var(--bg);
-    padding: 12px 0;
-    margin-bottom: -80px;
+    padding: 12px 0 16px;
   }
   .primary {
     border: none;

@@ -524,10 +524,8 @@
     position: sticky;
     bottom: 0;
     z-index: 10;
-    background: var(--card);
-    border-top: 2px solid var(--line2);
-    padding: 12px;
-    margin: 0 -14px -80px;
+    background: var(--bg);
+    padding: 12px 0 16px;
   }
   .primary.save {
     width: 100%;
