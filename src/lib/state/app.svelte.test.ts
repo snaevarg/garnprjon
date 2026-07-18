@@ -224,6 +224,34 @@ describe('choose dialog', () => {
   });
 });
 
+describe('resetLocalData / setLocalOnly', () => {
+  it('resetLocalData empties all three stores, undo stack, and persists', async () => {
+    const app = await boot();
+    app.mutate((lib, prog) => {
+      prog[app.library.patterns[0].id] = [app.library.patterns[0].sections[0].rows[0].id];
+    });
+    let fired = 0;
+    app.afterMutate = () => fired++;
+    const before = fired;
+    app.resetLocalData();
+    expect(app.library.patterns).toEqual([]);
+    expect(app.progress).toEqual({});
+    expect(app.meta).toEqual({});
+    expect(app.canUndo).toBe(false);
+    expect(fired).toBe(before); // afterMutate NOT fired
+    const reloaded = await new LocalStorageAdapter().load();
+    expect(reloaded.library.patterns).toEqual([]); // no reseed on reload
+  });
+  it('setLocalOnly toggles the meta flag without touching content', async () => {
+    const app = await boot();
+    const pid = app.library.patterns[0].id;
+    app.setLocalOnly([pid], true);
+    expect(app.meta[pid].localOnly).toBe(true);
+    app.setLocalOnly([pid], false);
+    expect(app.meta[pid].localOnly).toBeUndefined();
+  });
+});
+
 describe('AppState.showToast', () => {
   it('replaces an existing toast', async () => {
     const app = await boot();

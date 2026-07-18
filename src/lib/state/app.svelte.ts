@@ -292,6 +292,37 @@ export class AppState {
     void this.#storage.savePrefs($state.snapshot(this.prefs));
   }
 
+  /** Wipe to a clean anonymous state (sign-out "remove"). Does NOT fire
+   * afterMutate — a local wipe must never be treated as content edits to sync.
+   * Note: load() reseeds the sample patterns only when the library KEY is
+   * absent; this writes an empty envelope, so a reload stays empty. */
+  resetLocalData(): void {
+    this.library = { patterns: [], activePatternId: null };
+    this.progress = {};
+    this.meta = {};
+    this.#undoStack.length = 0;
+    this.canUndo = false;
+    this.justCompleted = null;
+    void this.#storage.saveLibrary({ patterns: [], activePatternId: null });
+    void this.#storage.saveProgress({});
+    void this.#storage.saveMeta({});
+  }
+
+  /** Set/clear the localOnly meta flag. Clearing marks the pattern dirty
+   * implicitly (it was never pushed, so planPush picks it up). */
+  setLocalOnly(ids: string[], value: boolean): void {
+    const m = structuredClone($state.snapshot(this.meta)) as MetaMap;
+    const now = new Date().toISOString();
+    for (const id of ids) {
+      const e = m[id] ?? { updatedAt: now };
+      if (value) e.localOnly = true;
+      else delete e.localOnly;
+      m[id] = e;
+    }
+    this.meta = m;
+    void this.#storage.saveMeta(m);
+  }
+
   /** Import path: replace all stores, persist all, clear the undo stack.
    * Import files carry no meta — it is rebuilt with fresh timestamps here. */
   replaceAllData(data: Omit<AppData, 'meta'>): void {
