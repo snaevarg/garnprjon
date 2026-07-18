@@ -10,11 +10,13 @@
     si,
     pos,
     onMarkDone,
+    onFrog,
   }: {
     section: Section;
     si: number;
     pos: RowPos | null;
     onMarkDone: () => void;
+    onFrog: (rowId: string) => void;
   } = $props();
 
   const app = getContext<AppState>('app');
@@ -54,7 +56,12 @@
       {#each section.rows as row, ri (row.id)}
         {@const isCur = pos !== null && pos.si === si && pos.ri === ri}
         {@const isDone = done.has(row.id)}
-        <button class="row" class:cur={isCur} onclick={isCur ? onMarkDone : undefined}>
+        <button
+          class="row"
+          class:cur={isCur}
+          class:frogable={isDone}
+          onclick={isCur ? onMarkDone : isDone ? () => onFrog(row.id) : undefined}
+        >
           <span class="num" class:done={isDone} class:cur={isCur}>{ri + 1}</span>
           <span class="text" class:done={isDone} class:cur={isCur}>{row.text}</span>
           {#if isCur}
@@ -194,6 +201,12 @@
     cursor: pointer;
     background: var(--accent-soft);
     box-shadow: inset 0 0 0 2px var(--accent);
+  }
+  .row.frogable {
+    cursor: pointer;
+  }
+  .row.frogable:hover {
+    background: var(--mantle);
   }
   .num {
     min-width: 40px;

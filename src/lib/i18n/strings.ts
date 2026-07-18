@@ -34,6 +34,10 @@ const en = {
   pasteHint:
     'Lines ending with a colon become sections (“Cuff:”). Every other line becomes a row. “Row 3:” prefixes are stripped automatically.',
   phPaste: 'Cuff:\nCast on 64 sts\nK2, p2 to end\nLeg:\nKnit all rounds',
+  frogTitle: 'Frog back to here',
+  frogConfirm: 'Unmark this row and everything after it? {n} rows will be unmarked.',
+  frogBtn: 'Frog back',
+  frogged: 'Frogged back {n} rows',
   cancel: 'Cancel',
   import: 'Import',
   rename: 'Rename',
@@ -160,6 +164,10 @@ const is: Strings = {
   pasteHint:
     'Línur sem enda á tvípunkti verða kaflar („Stroff:“). Aðrar línur verða umferðir. „Umferð 3:“ forskeyti eru fjarlægð sjálfkrafa.',
   phPaste: 'Stroff:\nFitjið upp 64 lykkjur\nPrjónið 2 sl, 2 br\nLeggur:\nPrjónið allar umferðir',
+  frogTitle: 'Rekja upp hingað',
+  frogConfirm: 'Afmerkja þessa umferð og allar á eftir? {n} umferðir verða afmerktar.',
+  frogBtn: 'Rekja upp',
+  frogged: 'Raktar upp {n} umferðir',
   cancel: 'Hætta við',
   import: 'Flytja inn',
   rename: 'Endurnefna',
@@ -285,6 +293,10 @@ const pl: Strings = {
   pasteHint:
     'Linie kończące się dwukropkiem stają się sekcjami („Ściągacz:”). Pozostałe linie stają się rzędami. Przedrostki „Rząd 3:” są usuwane automatycznie.',
   phPaste: 'Ściągacz:\nNabierz 64 oczka\n2 prawe, 2 lewe\nNogawka:\nPrzerabiaj wszystkie okrążenia',
+  frogTitle: 'Spruć do tego miejsca',
+  frogConfirm: 'Odznaczyć ten rząd i wszystkie kolejne? Liczba rzędów do odznaczenia: {n}.',
+  frogBtn: 'Spruj',
+  frogged: 'Spruto {n} rzędów',
   cancel: 'Anuluj',
   import: 'Importuj',
   rename: 'Zmień nazwę',
