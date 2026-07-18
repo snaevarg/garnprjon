@@ -36,6 +36,12 @@ describe('i18n', () => {
     expect(I18N.is.finishedTitle).toBe('Uppskrift lokið!');
     expect(I18N.pl.close).toBe('Zamknij');
   });
+  it('includes v3 account keys', () => {
+    expect(I18N.en.googleBtn).toBe('Continue with Google');
+    expect(I18N.is.signIn).toBe('Skrá inn');
+    expect(I18N.pl.signOutRemove).toBe('Usuń i wyloguj');
+    expect(I18N.en.limitBody).toContain('{n}');
+  });
   it('fmt replaces all occurrences of each placeholder', () => {
     expect(fmt('a {n} b {n} c {m}', { n: 2, m: 'x' })).toBe('a 2 b 2 c x');
   });
