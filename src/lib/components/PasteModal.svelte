@@ -38,10 +38,7 @@
   <div class="card" onclick={(e) => e.stopPropagation()}>
     <div class="title">{t.pasteTitle}</div>
     <div class="hint">{t.pasteHint}</div>
-    <textarea
-      bind:value={app.pasteText}
-      rows="10"
-      placeholder={'Cuff:\nCast on 64 sts\nK2, p2 rib to end\nLeg:\nKnit all sts'}></textarea>
+    <textarea bind:value={app.pasteText} rows="10" placeholder={t.phPaste}></textarea>
     <div class="buttons">
       <button class="cancel" onclick={close}>{t.cancel}</button>
       <button class="primary" onclick={importPaste}>{t.import}</button>

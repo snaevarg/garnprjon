@@ -21,6 +21,11 @@ describe('i18n', () => {
     expect(I18N.is.stepReview).toBe('Yfirferð');
     expect(I18N.pl.entryPaste).toBe('Wklej cały wzór');
   });
+  it('includes the v3 paste placeholder in all languages', () => {
+    expect(I18N.en.phPaste).toContain('Cuff:');
+    expect(I18N.is.phPaste).toContain('Stroff:');
+    expect(I18N.pl.phPaste).toContain('Ściągacz:');
+  });
   it('fmt replaces all occurrences of each placeholder', () => {
     expect(fmt('a {n} b {n} c {m}', { n: 2, m: 'x' })).toBe('a 2 b 2 c x');
   });

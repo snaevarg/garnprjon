@@ -33,6 +33,7 @@ const en = {
   pasteTitle: 'Paste pattern text',
   pasteHint:
     'Lines ending with a colon become sections (“Cuff:”). Every other line becomes a row. “Row 3:” prefixes are stripped automatically.',
+  phPaste: 'Cuff:\nCast on 64 sts\nK2, p2 to end\nLeg:\nKnit all rounds',
   cancel: 'Cancel',
   import: 'Import',
   rename: 'Rename',
@@ -158,6 +159,7 @@ const is: Strings = {
   pasteTitle: 'Líma uppskriftartexta',
   pasteHint:
     'Línur sem enda á tvípunkti verða kaflar („Stroff:“). Aðrar línur verða umferðir. „Umferð 3:“ forskeyti eru fjarlægð sjálfkrafa.',
+  phPaste: 'Stroff:\nFitjið upp 64 lykkjur\nPrjónið 2 sl, 2 br\nLeggur:\nPrjónið allar umferðir',
   cancel: 'Hætta við',
   import: 'Flytja inn',
   rename: 'Endurnefna',
@@ -282,6 +284,7 @@ const pl: Strings = {
   pasteTitle: 'Wklej tekst wzoru',
   pasteHint:
     'Linie kończące się dwukropkiem stają się sekcjami („Ściągacz:”). Pozostałe linie stają się rzędami. Przedrostki „Rząd 3:” są usuwane automatycznie.',
+  phPaste: 'Ściągacz:\nNabierz 64 oczka\n2 prawe, 2 lewe\nNogawka:\nPrzerabiaj wszystkie okrążenia',
   cancel: 'Anuluj',
   import: 'Importuj',
   rename: 'Zmień nazwę',

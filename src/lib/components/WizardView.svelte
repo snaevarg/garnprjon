@@ -146,7 +146,8 @@
           </button>
         {:else if s.screen === 'paste'}
           <div class="hint">{t.pasteHint}</div>
-          <textarea class="pastebox" rows="12" bind:value={s.pasteText}></textarea>
+          <textarea class="pastebox" rows="12" bind:value={s.pasteText} placeholder={t.phPaste}
+          ></textarea>
           <div class="footer">
             <button class="primary full" onclick={continuePaste}>{t.continueBtn}</button>
           </div>
