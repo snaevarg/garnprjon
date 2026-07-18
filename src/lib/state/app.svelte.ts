@@ -17,10 +17,11 @@ export interface DialogState {
   title: string;
   message: string;
   confirmLabel: string;
+  altLabel: string; // '' = no third button (plain confirm/prompt dialogs)
   danger: boolean;
   initial: string; // prompt only
   placeholder: string; // prompt only
-  resolve: (value: boolean | string | null) => void;
+  resolve: (value: boolean | string | null | 'alt') => void;
 }
 
 const UNDO_CAP = 40;
@@ -215,10 +216,33 @@ export class AppState {
         title: opts?.title ?? '',
         message,
         confirmLabel: opts?.confirmLabel ?? this.t.ok,
+        altLabel: '',
         danger: opts?.danger ?? false,
         initial: '',
         placeholder: '',
         resolve: (v) => resolve(v === true),
+      };
+    });
+  }
+
+  /** Confirm-style dialog with an extra middle button. Resolves which was chosen;
+   * null on cancel/dismiss. */
+  choose(
+    message: string,
+    opts: { title: string; confirmLabel: string; altLabel: string; danger?: boolean },
+  ): Promise<'confirm' | 'alt' | null> {
+    this.dialog?.resolve(this.dialog.kind === 'confirm' ? false : null);
+    return new Promise((resolve) => {
+      this.dialog = {
+        kind: 'confirm',
+        title: opts.title,
+        message,
+        confirmLabel: opts.confirmLabel,
+        altLabel: opts.altLabel,
+        danger: opts.danger ?? false,
+        initial: '',
+        placeholder: '',
+        resolve: (v) => resolve(v === true ? 'confirm' : v === 'alt' ? 'alt' : null),
       };
     });
   }
@@ -236,16 +260,17 @@ export class AppState {
         title: opts?.title ?? '',
         message,
         confirmLabel: opts?.confirmLabel ?? this.t.ok,
+        altLabel: '',
         danger: false,
         initial,
         placeholder: opts?.placeholder ?? '',
-        resolve: (v) => resolve(typeof v === 'string' ? v : null),
+        resolve: (v) => resolve(typeof v === 'string' && v !== 'alt' ? v : null),
       };
     });
   }
 
   /** Called by Dialog.svelte: settle the pending promise and close. */
-  closeDialog(value: boolean | string | null): void {
+  closeDialog(value: boolean | string | null | 'alt'): void {
     const d = this.dialog;
     if (!d) return;
     this.dialog = null;

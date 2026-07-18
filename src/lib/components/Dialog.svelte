@@ -66,6 +66,9 @@
       {/if}
       <div class="buttons">
         <button class="cancelbtn" onclick={cancel}>{t.cancel}</button>
+        {#if d.altLabel}
+          <button class="cancelbtn" onclick={() => app.closeDialog('alt')}>{d.altLabel}</button>
+        {/if}
         <button bind:this={confirmEl} class="primary" class:danger={d.danger} onclick={confirm}>
           {d.confirmLabel}
         </button>

@@ -209,6 +209,21 @@ describe('duplicateFresh', () => {
   });
 });
 
+describe('choose dialog', () => {
+  it('resolves confirm / alt / null according to closeDialog', async () => {
+    const app = await boot();
+    const p1 = app.choose('m', { title: 't', confirmLabel: 'A', altLabel: 'B' });
+    app.closeDialog(true);
+    expect(await p1).toBe('confirm');
+    const p2 = app.choose('m', { title: 't', confirmLabel: 'A', altLabel: 'B' });
+    app.closeDialog('alt');
+    expect(await p2).toBe('alt');
+    const p3 = app.choose('m', { title: 't', confirmLabel: 'A', altLabel: 'B' });
+    app.closeDialog(null);
+    expect(await p3).toBeNull();
+  });
+});
+
 describe('AppState.showToast', () => {
   it('replaces an existing toast', async () => {
     const app = await boot();
