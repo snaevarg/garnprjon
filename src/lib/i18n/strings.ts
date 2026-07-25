@@ -75,6 +75,7 @@ const en = {
   signedInAsEmail: 'Signed in as {email}',
   paidPlan: 'Paid plan',
   privacyPolicy: 'Privacy policy',
+  privacyPage: 'Open as a page ↗',
   importOfferTitle: 'Bring your patterns?',
   importOfferMsg: 'Import {n} patterns from this device into your account?',
   importAllBtn: 'Import all',
@@ -258,6 +259,7 @@ const is: Strings = {
   signedInAsEmail: 'Innskráð sem {email}',
   paidPlan: 'Greidd áskrift',
   privacyPolicy: 'Persónuverndarstefna',
+  privacyPage: 'Opna sem síðu ↗',
   importOfferTitle: 'Taka uppskriftirnar með?',
   importOfferMsg: 'Flytja {n} uppskriftir af þessu tæki inn á aðganginn þinn?',
   importAllBtn: 'Flytja allar inn',
@@ -442,6 +444,7 @@ const pl: Strings = {
   signedInAsEmail: 'Zalogowano jako {email}',
   paidPlan: 'Plan płatny',
   privacyPolicy: 'Polityka prywatności',
+  privacyPage: 'Otwórz jako stronę ↗',
   importOfferTitle: 'Zabrać wzory ze sobą?',
   importOfferMsg: 'Zaimportować {n} wzorów z tego urządzenia na twoje konto?',
   importAllBtn: 'Importuj wszystkie',
@@ -554,6 +557,61 @@ const pl: Strings = {
 };
 
 export const I18N: Record<Lang, Strings> = { en, is, pl };
+
+export interface PrivacySection {
+  heading: string;
+  body: string;
+}
+
+// Generic policy text. [maintainer email] is a deliberate placeholder the
+// maintainer fills in; keep it verbatim until then.
+export const PRIVACY: Record<Lang, PrivacySection[]> = {
+  en: [
+    {
+      heading: 'What is stored',
+      body: 'Used without an account, everything — your patterns, progress, and preferences — stays in this browser and never leaves your device. With an account, your email address and your patterns and progress are also stored in our EU-hosted database (Supabase, Frankfurt) so they can sync between your devices.',
+    },
+    {
+      heading: 'Sign-in',
+      body: 'Accounts sign in with Google or with a magic link sent by email (via Brevo). No passwords are ever created or stored.',
+    },
+    {
+      heading: 'Your rights',
+      body: 'You can export all of your data at any time from the account menu. Deleting your account immediately erases everything stored on the server.',
+    },
+    { heading: 'Contact', body: '[maintainer email]' },
+  ],
+  is: [
+    {
+      heading: 'Hvað er geymt',
+      body: 'Án aðgangs geymast öll gögn — uppskriftir, framvinda og stillingar — aðeins í þessum vafra og fara aldrei af tækinu. Með aðgangi eru netfangið þitt og uppskriftirnar þínar einnig geymdar í gagnagrunni okkar í Evrópu (Supabase, Frankfurt) svo þær samstillist milli tækja.',
+    },
+    {
+      heading: 'Innskráning',
+      body: 'Skráð er inn með Google eða með innskráningarhlekk sem er sendur í tölvupósti (um Brevo). Lykilorð eru aldrei búin til eða geymd.',
+    },
+    {
+      heading: 'Réttindi þín',
+      body: 'Þú getur flutt út öll gögnin þín hvenær sem er úr aðgangsvalmyndinni. Sé aðganginum eytt er öllum gögnum á netþjóninum eytt samstundis.',
+    },
+    { heading: 'Hafa samband', body: '[maintainer email]' },
+  ],
+  pl: [
+    {
+      heading: 'Co jest przechowywane',
+      body: 'Bez konta wszystkie dane — wzory, postęp i ustawienia — pozostają w tej przeglądarce i nigdy nie opuszczają urządzenia. Z kontem twój adres e-mail oraz wzory i postęp są też przechowywane w naszej bazie danych w UE (Supabase, Frankfurt), aby synchronizować się między urządzeniami.',
+    },
+    {
+      heading: 'Logowanie',
+      body: 'Logowanie odbywa się przez Google albo przez link wysyłany e-mailem (przez Brevo). Hasła nigdy nie są tworzone ani przechowywane.',
+    },
+    {
+      heading: 'Twoje prawa',
+      body: 'W każdej chwili możesz wyeksportować wszystkie swoje dane z menu konta. Usunięcie konta natychmiast kasuje wszystkie dane z serwera.',
+    },
+    { heading: 'Kontakt', body: '[maintainer email]' },
+  ],
+};
 
 // Port of DESIGN fmt (line 488): replaces every occurrence of each {key}.
 export function fmt(s: string, vals: Record<string, string | number>): string {

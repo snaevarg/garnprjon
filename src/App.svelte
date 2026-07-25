@@ -9,6 +9,7 @@
   import EditorView from './lib/components/EditorView.svelte';
   import WizardView from './lib/components/WizardView.svelte';
   import PasteModal from './lib/components/PasteModal.svelte';
+  import PrivacyModal from './lib/components/PrivacyModal.svelte';
   import Dialog from './lib/components/Dialog.svelte';
   import Toast from './lib/components/Toast.svelte';
 
@@ -79,6 +80,7 @@
     />
   {/if}
 
+  <PrivacyModal />
   <Dialog />
 
   {#if app.toast}

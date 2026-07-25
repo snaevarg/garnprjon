@@ -92,7 +92,7 @@
    *  modal is open, or when an interactive element would handle the key. */
   function onKeydown(e: KeyboardEvent) {
     if (e.key !== ' ' || e.repeat) return;
-    if (app.pasteOpen || app.dialog) return;
+    if (app.pasteOpen || app.dialog || app.privacyOpen) return;
     const el = e.target;
     if (
       el instanceof HTMLElement &&

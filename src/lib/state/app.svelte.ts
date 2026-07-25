@@ -47,6 +47,7 @@ export class AppState {
   accountMenu = $state(false);
   toast = $state<ToastState | null>(null);
   pasteOpen = $state(false);
+  privacyOpen = $state(false);
   pasteText = $state('');
   canUndo = $state(false);
   dialog = $state<DialogState | null>(null);

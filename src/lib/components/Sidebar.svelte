@@ -323,8 +323,13 @@
             <button class="menuitem" onclick={exportData}>{t.exportData}</button>
             <button class="menuitem" onclick={pickImportFile}>{t.importData}</button>
           {/if}
-          <a class="menuitem plain" href="privacy.html" target="_blank" rel="noreferrer"
-            >{t.privacyPolicy}</a
+          <button
+            class="menuitem plain"
+            onclick={(e) => (
+              e.stopPropagation(),
+              (app.accountMenu = false),
+              (app.privacyOpen = true)
+            )}>{t.privacyPolicy}</button
           >
         </div>
       {/if}
