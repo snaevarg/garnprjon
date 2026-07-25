@@ -60,3 +60,27 @@ export function parseImport(text: string): ExportData {
 export function exportFilename(now: Date): string {
   return `garntal-export-${now.toISOString().slice(0, 10)}.json`;
 }
+
+export interface AppendResult {
+  library: Library;
+  progress: ProgressMap;
+  added: number;
+}
+
+/** Append-mode import: adds imported patterns whose ids are not already
+ * present; existing patterns, progress, and selection stay untouched. Ids are
+ * kept (not regenerated) so re-importing the same backup is idempotent. */
+export function appendImport(
+  current: { library: Library; progress: ProgressMap },
+  imported: ExportData,
+): AppendResult {
+  const present = new Set(current.library.patterns.map((p) => p.id));
+  const fresh = imported.library.patterns.filter((p) => !present.has(p.id));
+  const library: Library = {
+    patterns: [...current.library.patterns, ...fresh],
+    activePatternId: current.library.activePatternId ?? fresh[0]?.id ?? null,
+  };
+  const progress: ProgressMap = { ...current.progress };
+  for (const p of fresh) progress[p.id] = imported.progress[p.id] ?? [];
+  return { library, progress, added: fresh.length };
+}

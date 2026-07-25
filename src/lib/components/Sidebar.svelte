@@ -146,18 +146,27 @@
     if (fileInput) fileInput.value = '';
     if (!file) return;
     const text = await file.text();
-    const ok = await app.confirm(t.importConfirm, {
-      title: t.importData,
-      confirmLabel: t.import,
-      danger: true,
-    });
-    if (!ok) return;
+    // Validate before asking — an invalid file should never open the dialog.
+    let data: ReturnType<typeof parseImport>;
     try {
-      const data = parseImport(text);
-      app.replaceAllData(data);
-      app.showToast(t.importDone, false);
+      data = parseImport(text);
     } catch {
       app.showToast(t.importInvalid, false);
+      return;
+    }
+    const r = await app.choose(t.importChoice, {
+      title: t.importData,
+      confirmLabel: t.importReplace,
+      altLabel: t.importAppend,
+      danger: true,
+    });
+    if (r === null) return;
+    if (r === 'confirm') {
+      app.replaceAllData(data);
+      app.showToast(t.importDone, false);
+    } else {
+      const n = app.appendImportData(data);
+      app.showToast(n > 0 ? fmt(t.importedAppended, { n }) : t.nothingImport, n > 0);
     }
   }
 

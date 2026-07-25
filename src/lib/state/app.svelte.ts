@@ -1,4 +1,5 @@
 import { fmt, I18N, type Strings } from '../i18n/strings';
+import { appendImport } from '../storage/export';
 import { newlyCompleted, reconcileMeta } from '../model/meta';
 import { copyName, duplicatePattern } from '../model/ops';
 import type { Lang, Library, MetaMap, Pattern, Prefs, ProgressMap } from '../model/types';
@@ -327,6 +328,22 @@ export class AppState {
     }
     this.meta = m;
     void this.#storage.saveMeta(m);
+  }
+
+  /** Append-mode import: adds patterns not already present (by id) through
+   * mutate, so it is undoable, reconciles meta, and syncs like any edit.
+   * Prefs are deliberately not touched. Returns how many were added. */
+  appendImportData(data: Omit<AppData, 'meta'>): number {
+    let added = 0;
+    this.mutate((lib, prog) => {
+      const res = appendImport({ library: lib, progress: prog }, data);
+      added = res.added;
+      if (res.added === 0) return false;
+      lib.patterns = res.library.patterns;
+      lib.activePatternId = res.library.activePatternId;
+      Object.assign(prog, res.progress);
+    });
+    return added;
   }
 
   /** Import path: replace all stores, persist all, clear the undo stack.

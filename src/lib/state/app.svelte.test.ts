@@ -275,3 +275,38 @@ describe('AppState.showToast', () => {
     expect(app.toast).toBeNull();
   });
 });
+
+describe('AppState.appendImportData', () => {
+  it('appends new patterns undoably, fires afterMutate, and keeps prefs', async () => {
+    const app = await boot();
+    const before = app.library.patterns.length;
+    const prefsBefore = JSON.stringify($state.snapshot(app.prefs));
+    let synced = 0;
+    app.afterMutate = () => synced++;
+    const imported = sampleData(); // fresh uids — all new
+    const n = app.appendImportData({ ...imported, prefs: { ...app.prefs, dark: true } });
+    expect(n).toBe(2);
+    expect(app.library.patterns.length).toBe(before + 2);
+    expect(app.canUndo).toBe(true);
+    expect(synced).toBe(1);
+    expect(JSON.stringify($state.snapshot(app.prefs))).toBe(prefsBefore);
+    // meta was reconciled for the appended patterns
+    for (const p of imported.library.patterns) {
+      expect(app.meta[p.id]?.updatedAt).toBeTruthy();
+    }
+  });
+  it('is a no-op (no undo entry, no afterMutate) when every id already exists', async () => {
+    const app = await boot();
+    let synced = 0;
+    app.afterMutate = () => synced++;
+    const existing = {
+      library: $state.snapshot(app.library),
+      progress: $state.snapshot(app.progress),
+      prefs: $state.snapshot(app.prefs),
+    };
+    const n = app.appendImportData(existing);
+    expect(n).toBe(0);
+    expect(app.canUndo).toBe(false);
+    expect(synced).toBe(0);
+  });
+});

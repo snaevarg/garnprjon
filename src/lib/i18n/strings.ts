@@ -133,7 +133,11 @@ const en = {
   darkMode: 'Dark mode',
   exportData: 'Export data',
   importData: 'Import data',
-  importConfirm: 'Replace all local data with the imported file? Current data will be overwritten.',
+  importChoice:
+    'Replace everything with the imported file, or add its patterns to your current ones?',
+  importReplace: 'Replace all',
+  importAppend: 'Add patterns',
+  importedAppended: 'Imported {n} patterns',
   importDone: 'Data imported',
   importInvalid: 'Could not import: not a valid Garntal export file',
   ok: 'OK',
@@ -318,8 +322,11 @@ const is: Strings = {
   darkMode: 'Dökk stilling',
   exportData: 'Flytja út gögn',
   importData: 'Flytja inn gögn',
-  importConfirm:
-    'Skipta út öllum staðbundnum gögnum fyrir innfluttu skrána? Núverandi gögn verða yfirskrifuð.',
+  importChoice:
+    'Skipta öllu út fyrir innfluttu skrána, eða bæta uppskriftum hennar við núverandi?',
+  importReplace: 'Skipta öllu út',
+  importAppend: 'Bæta við uppskriftum',
+  importedAppended: 'Flutti inn {n} uppskriftir',
   importDone: 'Gögn flutt inn',
   importInvalid: 'Tókst ekki að flytja inn: ekki gild Garntal-skrá',
   ok: 'Í lagi',
@@ -503,8 +510,11 @@ const pl: Strings = {
   darkMode: 'Tryb ciemny',
   exportData: 'Eksportuj dane',
   importData: 'Importuj dane',
-  importConfirm:
-    'Zastąpić wszystkie lokalne dane zaimportowanym plikiem? Obecne dane zostaną nadpisane.',
+  importChoice:
+    'Zastąpić wszystko zaimportowanym plikiem, czy dodać jego wzory do obecnych?',
+  importReplace: 'Zastąp wszystko',
+  importAppend: 'Dodaj wzory',
+  importedAppended: 'Zaimportowano {n} wzorów',
   importDone: 'Dane zaimportowane',
   importInvalid: 'Nie można zaimportować: nieprawidłowy plik Garntal',
   ok: 'OK',
