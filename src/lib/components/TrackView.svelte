@@ -20,7 +20,7 @@
   $effect(() => {
     const rowId = pos?.rowId;
     if (!rowId || !scrollEl) return;
-    const el = scrollEl.querySelector(`[data-row-id="${rowId}"]`);
+    const el = scrollEl.querySelector(`[data-row-id="${CSS.escape(rowId)}"]`);
     if (!(el instanceof HTMLElement)) return;
     const c = scrollEl.getBoundingClientRect();
     const r = el.getBoundingClientRect();
