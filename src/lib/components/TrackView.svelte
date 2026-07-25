@@ -1,7 +1,7 @@
 <script lang="ts">
   import { getContext } from 'svelte';
   import type { AppState } from '../state/app.svelte';
-  import { currentPos, frogBackTo, totals } from '../model/progress';
+  import { currentPos, frogBackTo, markThroughTo, totals } from '../model/progress';
   import { fmt } from '../i18n/strings';
   import SectionCard from './SectionCard.svelte';
   import CompletionOverlay from './CompletionOverlay.svelte';
@@ -49,6 +49,26 @@
       prog[pid] = next;
     });
     app.showToast(fmt(t.frogged, { n }), true);
+  }
+
+  async function markAhead(rowId: string) {
+    if (!pat) return;
+    const pid = pat.id;
+    const cur = app.progress[pid] ?? [];
+    const next = markThroughTo($state.snapshot(pat), cur, rowId);
+    if (next === null) return;
+    const n = next.length - cur.length;
+    if (n >= 3) {
+      const ok = await app.confirm(fmt(t.markAheadConfirm, { n }), {
+        title: t.markAheadTitle,
+        confirmLabel: t.markAheadBtn,
+      });
+      if (!ok) return;
+    }
+    app.mutate((lib, prog) => {
+      prog[pid] = next;
+    });
+    app.showToast(fmt(t.markedAhead, { n }), true);
   }
 
   /** Spacebar marks the current row done — but never while typing, while a
@@ -107,7 +127,14 @@
         </div>
       {:else}
         {#each pat.sections as section, si (section.id)}
-          <SectionCard {section} {si} {pos} onMarkDone={markCurrentDone} onFrog={frog} />
+          <SectionCard
+            {section}
+            {si}
+            {pos}
+            onMarkDone={markCurrentDone}
+            onFrog={frog}
+            onMarkAhead={markAhead}
+          />
         {/each}
       {/if}
     </div>

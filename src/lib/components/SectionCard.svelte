@@ -11,12 +11,14 @@
     pos,
     onMarkDone,
     onFrog,
+    onMarkAhead,
   }: {
     section: Section;
     si: number;
     pos: RowPos | null;
     onMarkDone: () => void;
     onFrog: (rowId: string) => void;
+    onMarkAhead: (rowId: string) => void;
   } = $props();
 
   const app = getContext<AppState>('app');
@@ -60,7 +62,8 @@
           class="row"
           class:cur={isCur}
           class:frogable={isDone}
-          onclick={isCur ? onMarkDone : isDone ? () => onFrog(row.id) : undefined}
+          class:aheadable={!isCur && !isDone}
+          onclick={isCur ? onMarkDone : isDone ? () => onFrog(row.id) : () => onMarkAhead(row.id)}
         >
           <span class="num" class:done={isDone} class:cur={isCur}>{ri + 1}</span>
           <span class="text" class:done={isDone} class:cur={isCur}>{row.text}</span>
@@ -206,6 +209,12 @@
     cursor: pointer;
   }
   .row.frogable:hover {
+    background: var(--mantle);
+  }
+  .row.aheadable {
+    cursor: pointer;
+  }
+  .row.aheadable:hover {
     background: var(--mantle);
   }
   .num {
