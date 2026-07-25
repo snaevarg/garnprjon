@@ -201,6 +201,14 @@
     background: transparent;
     box-shadow: none;
   }
+  /* The card clips its children to 16px-radius corners (2px border → 14px
+   * inner radius); without matching radii here the current-row inset ring
+   * would be drawn square and get its bottom corners clipped off. */
+  .row:last-child {
+    border-bottom: none;
+    border-bottom-left-radius: 14px;
+    border-bottom-right-radius: 14px;
+  }
   .row.cur {
     cursor: pointer;
     background: var(--accent-soft);
