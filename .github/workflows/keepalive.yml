@@ -8,6 +8,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
+          # New-style publishable keys are not JWTs — they go in `apikey` only,
+          # never in an Authorization: Bearer header (the gateway rejects that).
           curl -sf "${{ vars.SUPABASE_URL }}/rest/v1/patterns?select=id&limit=1" \
-            -H "apikey: ${{ vars.SUPABASE_ANON_KEY }}" \
-            -H "Authorization: Bearer ${{ vars.SUPABASE_ANON_KEY }}" > /dev/null
+            -H "apikey: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}" > /dev/null
