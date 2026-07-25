@@ -13,6 +13,23 @@
   const tot = $derived(pat ? totals(pat, app.activeDone) : { done: 0, total: 0, pct: 0 });
   const complete = $derived(tot.total > 0 && tot.done === tot.total);
 
+  let scrollEl: HTMLDivElement | undefined = $state();
+
+  // Keep the current row visible: on mount and whenever it changes. Skips when
+  // the row is already in view clear of the FAB, or its section is collapsed.
+  $effect(() => {
+    const rowId = pos?.rowId;
+    if (!rowId || !scrollEl) return;
+    const el = scrollEl.querySelector(`[data-row-id="${rowId}"]`);
+    if (!(el instanceof HTMLElement)) return;
+    const c = scrollEl.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    const fabClearance = 120;
+    if (r.top >= c.top && r.bottom <= c.bottom - fabClearance) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+  });
+
   const overallLabel = $derived(
     tot.total
       ? complete
@@ -113,7 +130,7 @@
     </div>
   </div>
 
-  <div class="scroll">
+  <div class="scroll" bind:this={scrollEl}>
     <div class="inner">
       {#if !pat || tot.total === 0}
         <div class="empty">

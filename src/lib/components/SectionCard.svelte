@@ -63,6 +63,7 @@
           class:cur={isCur}
           class:frogable={isDone}
           class:aheadable={!isCur && !isDone}
+          data-row-id={row.id}
           onclick={isCur ? onMarkDone : isDone ? () => onFrog(row.id) : () => onMarkAhead(row.id)}
         >
           <span class="num" class:done={isDone} class:cur={isCur}>{ri + 1}</span>
