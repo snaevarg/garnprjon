@@ -1,13 +1,19 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import { AppState } from './app.svelte';
 import { LocalStorageAdapter } from '../storage/local';
+import { SCHEMA_VERSION } from '../storage/adapter';
 import { createPattern } from '../model/ops';
 import { initialWizard } from '../wizard/types';
+import { sampleData } from '../model/fixtures';
 
 beforeEach(() => localStorage.clear());
 afterEach(() => vi.useRealTimers());
 
 async function boot(): Promise<AppState> {
+  // Pre-populate with sample data so tests have patterns to work with
+  const { library, progress } = sampleData();
+  localStorage.setItem('garnprjon.library', JSON.stringify({ v: SCHEMA_VERSION, data: library }));
+  localStorage.setItem('garnprjon.progress', JSON.stringify({ v: SCHEMA_VERSION, data: progress }));
   const app = new AppState(new LocalStorageAdapter());
   await app.init();
   return app;

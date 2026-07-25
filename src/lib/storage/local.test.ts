@@ -1,22 +1,22 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { LocalStorageAdapter, MIGRATIONS } from './local';
 import { SCHEMA_VERSION } from './adapter';
-import { seed } from '../model/seed';
+import { sampleData } from '../model/fixtures';
 import { initialWizard } from '../wizard/types';
 
 beforeEach(() => localStorage.clear());
 
 describe('LocalStorageAdapter', () => {
-  it('seeds on first run and persists the seed', async () => {
+  it('falls back to an empty library on first run and persists it', async () => {
     const a = new LocalStorageAdapter();
     const d = await a.load();
-    expect(d.library.patterns).toHaveLength(2);
+    expect(d.library.patterns).toHaveLength(0);
     expect(d.prefs).toEqual({ lang: 'en', dark: false, leftHanded: false });
     expect(JSON.parse(localStorage.getItem('garnprjon.library')!).v).toBe(SCHEMA_VERSION);
   });
   it('round-trips saves', async () => {
     const a = new LocalStorageAdapter();
-    const { library, progress } = seed();
+    const { library, progress } = sampleData();
     library.patterns[0].name = 'Renamed';
     await a.saveLibrary(library);
     await a.saveProgress(progress);
@@ -38,7 +38,7 @@ describe('LocalStorageAdapter', () => {
   it('treats a future schema version as corrupt (backup + fallback)', async () => {
     localStorage.setItem('garnprjon.library', JSON.stringify({ v: SCHEMA_VERSION + 1, data: {} }));
     const d = await new LocalStorageAdapter().load();
-    expect(d.library.patterns).toHaveLength(2); // seeded
+    expect(d.library.patterns).toHaveLength(0); // seeded empty
     expect(Object.keys(localStorage).some((k) => k.startsWith('garnprjon.library.corrupt.'))).toBe(
       true,
     );

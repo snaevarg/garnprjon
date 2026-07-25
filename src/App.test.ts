@@ -4,8 +4,14 @@ import userEvent from '@testing-library/user-event';
 import App from './App.svelte';
 import { AppState } from './lib/state/app.svelte';
 import { LocalStorageAdapter } from './lib/storage/local';
+import { SCHEMA_VERSION } from './lib/storage/adapter';
+import { sampleData } from './lib/model/fixtures';
 
 async function boot() {
+  // Pre-populate with sample data so tests have patterns to work with
+  const { library, progress } = sampleData();
+  localStorage.setItem('garnprjon.library', JSON.stringify({ v: SCHEMA_VERSION, data: library }));
+  localStorage.setItem('garnprjon.progress', JSON.stringify({ v: SCHEMA_VERSION, data: progress }));
   const app = new AppState(new LocalStorageAdapter());
   await app.init();
   render(App, { props: { app } });
@@ -25,7 +31,7 @@ describe('app shell', () => {
     const app = await boot();
     const user = userEvent.setup();
     const before = app.activeDone.size;
-    await user.click(screen.getByRole('button', { name: /row 19 done/i })); // seed: leg row 19 is current
+    await user.click(screen.getByRole('button', { name: /row 2 done/i })); // fixture: cuff row 2 is current
     expect(app.activeDone.size).toBe(before + 1);
     await user.click(screen.getAllByRole('button', { name: /^undo$/i })[0]);
     expect(app.activeDone.size).toBe(before);

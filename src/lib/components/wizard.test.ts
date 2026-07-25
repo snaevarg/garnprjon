@@ -4,10 +4,16 @@ import userEvent from '@testing-library/user-event';
 import App from '../../App.svelte';
 import { AppState } from '../state/app.svelte';
 import { LocalStorageAdapter } from '../storage/local';
+import { SCHEMA_VERSION } from '../storage/adapter';
 import { initialWizard } from '../wizard/types';
+import { sampleData } from '../model/fixtures';
 
 beforeEach(() => localStorage.clear());
 async function boot() {
+  // Pre-populate with sample data so tests have patterns to work with
+  const { library, progress } = sampleData();
+  localStorage.setItem('garnprjon.library', JSON.stringify({ v: SCHEMA_VERSION, data: library }));
+  localStorage.setItem('garnprjon.progress', JSON.stringify({ v: SCHEMA_VERSION, data: progress }));
   const app = new AppState(new LocalStorageAdapter());
   await app.init();
   render(App, { props: { app } });

@@ -299,8 +299,8 @@ export class AppState {
 
   /** Wipe to a clean anonymous state (sign-out "remove"). Does NOT fire
    * afterMutate — a local wipe must never be treated as content edits to sync.
-   * Note: load() reseeds the sample patterns only when the library KEY is
-   * absent; this writes an empty envelope, so a reload stays empty. */
+   * Note: load() falls back to the (now empty) seed only when the library KEY is
+   * absent; this writes an empty envelope, so a reload stays empty either way. */
   resetLocalData(): void {
     this.library = { patterns: [], activePatternId: null };
     this.progress = {};

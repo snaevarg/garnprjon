@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { buildExport, parseImport, exportFilename } from './export';
 import { DEFAULT_PREFS } from './adapter';
-import { seed } from '../model/seed';
+import { sampleData } from '../model/fixtures';
 
-const data = () => ({ ...seed(), prefs: DEFAULT_PREFS });
+const data = () => ({ ...sampleData(), prefs: DEFAULT_PREFS });
 
 describe('export/import', () => {
   it('round-trips', () => {
