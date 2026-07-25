@@ -370,7 +370,7 @@
   }
   .option.active {
     border: 2px solid var(--accent);
-    background: var(--sideactive);
+    background: var(--accent-faint);
   }
   .opttitle {
     font-size: 17px;
