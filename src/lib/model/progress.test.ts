@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { currentPos, totals, sectionTotals, pruneDone, frogBackTo } from './progress';
+import {
+  currentPos,
+  totals,
+  sectionTotals,
+  pruneDone,
+  frogBackTo,
+  markThroughTo,
+} from './progress';
 import type { Pattern } from './types';
 
 const p: Pattern = {
@@ -87,5 +94,47 @@ describe('frogBackTo', () => {
     const done = ['r1', 'r2'];
     frogBackTo(p, done, 'r1');
     expect(done).toEqual(['r1', 'r2']);
+  });
+});
+
+describe('markThroughTo', () => {
+  const p: Pattern = {
+    id: 'p',
+    name: 'P',
+    size: '',
+    notes: '',
+    sections: [
+      {
+        id: 's1',
+        name: 'A',
+        rows: [
+          { id: 'a1', text: '' },
+          { id: 'a2', text: '' },
+        ],
+      },
+      {
+        id: 's2',
+        name: 'B',
+        rows: [
+          { id: 'b1', text: '' },
+          { id: 'b2', text: '' },
+        ],
+      },
+    ],
+  };
+  it('marks every not-done row from the start through the target, across sections', () => {
+    expect(markThroughTo(p, [], 'b1')).toEqual(['a1', 'a2', 'b1']);
+  });
+  it('keeps existing done ids without duplicating them', () => {
+    expect(markThroughTo(p, ['a2'], 'b1')).toEqual(['a2', 'a1', 'b1']);
+  });
+  it('marks a single next row', () => {
+    expect(markThroughTo(p, ['a1'], 'a2')).toEqual(['a1', 'a2']);
+  });
+  it('returns null when the target row is already done', () => {
+    expect(markThroughTo(p, ['a1'], 'a1')).toBeNull();
+  });
+  it('returns null when the target row is not in the pattern', () => {
+    expect(markThroughTo(p, [], 'nope')).toBeNull();
   });
 });

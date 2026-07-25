@@ -54,6 +54,18 @@ export function frogBackTo(p: Pattern, doneIds: string[], rowId: string): string
   return doneIds.filter((id) => !cut.has(id));
 }
 
+/** Returns doneIds plus every not-yet-done row from pattern start through rowId
+ * inclusive, in pattern order (across sections) — the inverse of frogBackTo.
+ * Null when rowId isn't in the pattern or is already done. */
+export function markThroughTo(p: Pattern, doneIds: string[], rowId: string): string[] | null {
+  if (doneIds.includes(rowId)) return null;
+  const order = p.sections.flatMap((s) => s.rows.map((r) => r.id));
+  const at = order.indexOf(rowId);
+  if (at === -1) return null;
+  const done = new Set(doneIds);
+  return [...doneIds, ...order.slice(0, at + 1).filter((id) => !done.has(id))];
+}
+
 export function pruneDone(p: Pattern, doneIds: string[]): string[] {
   const present = new Set(p.sections.flatMap((s) => s.rows.map((r) => r.id)));
   return doneIds.filter((id) => present.has(id));
