@@ -340,8 +340,9 @@
           <div class="accname">
             {account?.session ? (account.session.email ?? '') : t.notSignedIn}
           </div>
+          <!-- Free-tier label hidden until there are actual plans to compare. -->
           <div class="accplan">
-            {account?.session ? (account.tier === 'paid' ? t.paidPlan : t.freePlan) : t.localData}
+            {account?.session ? (account.tier === 'paid' ? t.paidPlan : '') : t.localData}
           </div>
         </div>
         <div class="caret">▾</div>
