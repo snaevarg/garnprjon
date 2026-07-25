@@ -1,4 +1,4 @@
--- Garnprjón v3 — initial server schema. Applied via the SQL editor (docs/OPS.md).
+-- Garntal v3 — initial server schema. Applied via the SQL editor (docs/OPS.md).
 
 create table public.profiles (
   user_id uuid primary key references auth.users (id) on delete cascade,

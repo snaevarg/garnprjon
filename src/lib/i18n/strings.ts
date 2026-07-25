@@ -52,7 +52,7 @@ const en = {
   signIn: 'Sign in',
   notSignedIn: 'Not signed in',
   localData: 'Data stays on this device',
-  signInTitle: 'Sign in to Garnprjón',
+  signInTitle: 'Sign in to Garntal',
   signInSub: 'Free account — your patterns follow you across devices.',
   googleBtn: 'Continue with Google',
   emailLabel: 'Or get a sign-in link by email — no password needed',
@@ -135,7 +135,7 @@ const en = {
   importData: 'Import data',
   importConfirm: 'Replace all local data with the imported file? Current data will be overwritten.',
   importDone: 'Data imported',
-  importInvalid: 'Could not import: not a valid Garnprjón export file',
+  importInvalid: 'Could not import: not a valid Garntal export file',
   ok: 'OK',
   leftHanded: 'Left-handed mode',
   // v2 wizard + review
@@ -236,7 +236,7 @@ const is: Strings = {
   signIn: 'Skrá inn',
   notSignedIn: 'Ekki innskráð',
   localData: 'Gögn geymast aðeins á þessu tæki',
-  signInTitle: 'Skráðu þig inn í Garnprjón',
+  signInTitle: 'Skráðu þig inn í Garntal',
   signInSub: 'Ókeypis aðgangur — uppskriftirnar fylgja þér á milli tækja.',
   googleBtn: 'Halda áfram með Google',
   emailLabel: 'Eða fáðu innskráningarhlekk í tölvupósti — ekkert lykilorð',
@@ -321,7 +321,7 @@ const is: Strings = {
   importConfirm:
     'Skipta út öllum staðbundnum gögnum fyrir innfluttu skrána? Núverandi gögn verða yfirskrifuð.',
   importDone: 'Gögn flutt inn',
-  importInvalid: 'Tókst ekki að flytja inn: ekki gild Garnprjón-skrá',
+  importInvalid: 'Tókst ekki að flytja inn: ekki gild Garntal-skrá',
   ok: 'Í lagi',
   leftHanded: 'Örvhent stilling',
   // v2 wizard + review
@@ -421,7 +421,7 @@ const pl: Strings = {
   signIn: 'Zaloguj się',
   notSignedIn: 'Niezalogowano',
   localData: 'Dane tylko na tym urządzeniu',
-  signInTitle: 'Zaloguj się do Garnprjón',
+  signInTitle: 'Zaloguj się do Garntal',
   signInSub: 'Darmowe konto — wzory podążają za tobą między urządzeniami.',
   googleBtn: 'Kontynuuj przez Google',
   emailLabel: 'Albo otrzymaj link do logowania e-mailem — bez hasła',
@@ -506,7 +506,7 @@ const pl: Strings = {
   importConfirm:
     'Zastąpić wszystkie lokalne dane zaimportowanym plikiem? Obecne dane zostaną nadpisane.',
   importDone: 'Dane zaimportowane',
-  importInvalid: 'Nie można zaimportować: nieprawidłowy plik Garnprjón',
+  importInvalid: 'Nie można zaimportować: nieprawidłowy plik Garntal',
   ok: 'OK',
   leftHanded: 'Tryb leworęczny',
   // v2 wizard + review

@@ -1,11 +1,13 @@
-# Garnprjón
+# Garntal
 
-Garnprjón is a knitting pattern progress tracker — a sister app to
-[Garnval](https://garnval.is). Keep your patterns as row-by-row instructions, tap off rows as
+Garntal is a knitting pattern progress tracker — a sister app to [Garnval](https://garnval.is). Keep your patterns as row-by-row instructions, tap off rows as
 you knit, and pick up exactly where you left off. Supports English, Icelandic, and Polish,
 light/dark themes, and works entirely in your browser (patterns are stored locally).
 
 **Live app:** <https://snaevarg.github.io/garnprjon/>
+
+(The repo and URL keep the project's original working title, `garnprjon`; renaming them would
+break existing users' bookmarks and localStorage.)
 
 ## Creating patterns
 

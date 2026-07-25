@@ -58,5 +58,5 @@ export function parseImport(text: string): ExportData {
 }
 
 export function exportFilename(now: Date): string {
-  return `garnprjon-export-${now.toISOString().slice(0, 10)}.json`;
+  return `garntal-export-${now.toISOString().slice(0, 10)}.json`;
 }

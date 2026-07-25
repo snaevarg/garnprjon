@@ -19,8 +19,6 @@ describe('export/import', () => {
     expect(() => parseImport(JSON.stringify(future))).toThrow();
   });
   it('names files by date', () => {
-    expect(exportFilename(new Date('2026-07-14T10:00:00Z'))).toBe(
-      'garnprjon-export-2026-07-14.json',
-    );
+    expect(exportFilename(new Date('2026-07-14T10:00:00Z'))).toBe('garntal-export-2026-07-14.json');
   });
 });
