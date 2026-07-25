@@ -28,8 +28,12 @@
   const isCurSec = $derived(pos !== null && pos.si === si);
   const expanded = $derived(app.expanded[section.id] ?? isCurSec);
 
-  function toggle() {
+  function toggle(e: MouseEvent) {
     app.expanded = { ...app.expanded, [section.id]: !expanded };
+    // A pointer click leaves focus on the header, so a later spacebar would
+    // re-toggle the section instead of marking the current row. Keyboard
+    // activation (detail === 0) keeps focus for accessibility.
+    if (e.detail > 0 && e.currentTarget instanceof HTMLElement) e.currentTarget.blur();
   }
 </script>
 
