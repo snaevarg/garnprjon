@@ -2,6 +2,7 @@ import { entitlements, type Tier } from '../entitlements';
 import { fmt } from '../i18n/strings';
 import { planPush, runSync } from '../sync/engine';
 import { clearSyncState, loadSyncState, saveSyncState } from '../sync/store';
+import { readPersistedPatternIds } from '../storage/local';
 import { emptySyncState, type LocalData, type SyncState, type SyncTransport } from '../sync/types';
 import type { MetaMap } from '../model/types';
 import type { SessionInfo } from '../auth/auth';
@@ -123,17 +124,32 @@ export class AccountState {
     this.syncStatus = 'syncing';
     try {
       const local = this.#localData();
+      // Stale-tab guard: the persisted library is the cross-tab source of
+      // truth. Ids present there must never be tombstoned just because THIS
+      // tab's memory predates another tab's changes.
+      const alsoPresent = new Set(readPersistedPatternIds() ?? []);
+      // In-flight guard: if local data changes while the network round-trip
+      // is running, the merged result is stale. Discard the round ENTIRELY —
+      // data and bookkeeping — and re-sync from the pre-round state. All
+      // transport ops are idempotent, so redoing them is safe; keeping half
+      // the bookkeeping is not (pushed entries for discarded pulls read as
+      // pending local deletions).
+      const gen = this.#app.dataGeneration;
       const result = await runSync(
         local,
         this.#syncState,
         this.#deps.transportFor(s.userId),
         entitlements(this.tier).maxSyncedPatterns,
         this.#deps.now,
+        alsoPresent,
       );
-      this.#syncState = result.state;
-      saveSyncState(s.userId, result.state);
-      this.overLimit = result.state.overLimit;
-      if (result.state.overLimit.length > 0 && !this.#capExplained) {
+      const stale = gen !== this.#app.dataGeneration;
+      if (!stale) {
+        this.#syncState = result.state;
+        saveSyncState(s.userId, result.state);
+        this.overLimit = result.state.overLimit;
+      }
+      if (!stale && result.state.overLimit.length > 0 && !this.#capExplained) {
         this.#capExplained = true;
         const max = entitlements(this.tier).maxSyncedPatterns;
         void this.#app.confirm(fmt(this.#app.t.limitBody, { n: max ?? 0 }), {
@@ -141,8 +157,11 @@ export class AccountState {
           confirmLabel: this.#app.t.ok,
         });
       }
-      // Only apply if remote actually changed something (cheap deep compare).
-      if (JSON.stringify(result.data) !== JSON.stringify(local)) {
+      // Only apply if remote actually changed something (cheap deep compare)
+      // AND nothing changed locally while the sync was in flight.
+      if (stale) {
+        this.requestSync();
+      } else if (JSON.stringify(result.data) !== JSON.stringify(local)) {
         this.#app.applySyncResult(result.data);
       }
       this.syncStatus = result.status === 'ok' ? 'idle' : 'error';

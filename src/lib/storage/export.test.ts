@@ -28,7 +28,10 @@ describe('appendImport', () => {
 
   it('appends everything into an empty library and activates the first pattern', () => {
     const imp = imported();
-    const res = appendImport({ library: { patterns: [], activePatternId: null }, progress: {} }, imp);
+    const res = appendImport(
+      { library: { patterns: [], activePatternId: null }, progress: {} },
+      imp,
+    );
     expect(res.added).toBe(2);
     expect(res.library.patterns).toEqual(imp.library.patterns);
     expect(res.library.activePatternId).toBe(imp.library.patterns[0].id);

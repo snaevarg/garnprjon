@@ -310,3 +310,13 @@ describe('AppState.appendImportData', () => {
     expect(synced).toBe(0);
   });
 });
+
+describe('AppState.replaceAllData', () => {
+  it('fires afterMutate so a signed-in import syncs promptly', async () => {
+    const app = await boot();
+    let called = 0;
+    app.afterMutate = () => called++;
+    app.replaceAllData({ ...sampleData(), prefs: $state.snapshot(app.prefs) });
+    expect(called).toBe(1);
+  });
+});

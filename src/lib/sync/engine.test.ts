@@ -231,3 +231,13 @@ describe('runSync', () => {
     expect([...tr.rows.keys()].sort()).toEqual(['a', 'z']);
   });
 });
+
+describe('planPush alsoPresent (stale-tab guard)', () => {
+  it('never tombstones ids listed as also-present, even when memory lacks them', () => {
+    const local = mkLocal(); // empty in-memory library
+    const state = { lastPulledAt: 'T1', pushed: { a: 'T1', b: 'T1' }, overLimit: [] };
+    expect(planPush(local, state, new Set(['a', 'b'])).deletes).toEqual([]);
+    expect(planPush(local, state, new Set(['a'])).deletes).toEqual(['b']);
+    expect(planPush(local, state).deletes).toEqual(['a', 'b']); // default: memory only
+  });
+});

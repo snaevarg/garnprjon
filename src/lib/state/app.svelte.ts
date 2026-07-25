@@ -56,6 +56,10 @@ export class AppState {
   /** Invoked (if set) after every mutate() and undo() commit. */
   afterMutate: (() => void) | null = null;
 
+  /** Bumped on every change to library/progress/meta. Sync captures it before
+   * a network round-trip and discards the result if it moved meanwhile. */
+  dataGeneration = 0;
+
   #storage: StorageAdapter;
   #undoStack: Snapshot[] = []; // non-reactive; canUndo mirrors its emptiness
   #toastTimer: ReturnType<typeof setTimeout> | undefined;
@@ -110,6 +114,7 @@ export class AppState {
     if (completedNow.length > 0) this.justCompleted = completedNow[0];
     this.library = lib;
     this.progress = prog;
+    this.dataGeneration++;
     void this.#storage.saveLibrary(lib);
     void this.#storage.saveProgress(prog);
     this.afterMutate?.();
@@ -181,6 +186,7 @@ export class AppState {
     this.justCompleted = null; // an undo never celebrates
     this.library = snap.library;
     this.progress = snap.progress;
+    this.dataGeneration++;
     void this.#storage.saveLibrary(snap.library);
     void this.#storage.saveProgress(snap.progress);
     this.showToast(this.t.undone, false);
@@ -193,6 +199,7 @@ export class AppState {
     this.library = data.library;
     this.progress = data.progress;
     this.meta = data.meta;
+    this.dataGeneration++;
     void this.#storage.saveLibrary(data.library);
     void this.#storage.saveProgress(data.progress);
     void this.#storage.saveMeta(data.meta);
@@ -310,6 +317,7 @@ export class AppState {
     this.#undoStack.length = 0;
     this.canUndo = false;
     this.justCompleted = null;
+    this.dataGeneration++;
     void this.#storage.saveLibrary({ patterns: [], activePatternId: null });
     void this.#storage.saveProgress({});
     void this.#storage.saveMeta({});
@@ -361,9 +369,11 @@ export class AppState {
       new Date().toISOString(),
     );
     this.justCompleted = null;
+    this.dataGeneration++;
     void this.#storage.saveLibrary(data.library);
     void this.#storage.saveProgress(data.progress);
     void this.#storage.savePrefs(data.prefs);
     void this.#storage.saveMeta($state.snapshot(this.meta) as MetaMap);
+    this.afterMutate?.();
   }
 }

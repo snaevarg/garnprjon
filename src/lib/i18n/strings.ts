@@ -322,8 +322,7 @@ const is: Strings = {
   darkMode: 'Dökk stilling',
   exportData: 'Flytja út gögn',
   importData: 'Flytja inn gögn',
-  importChoice:
-    'Skipta öllu út fyrir innfluttu skrána, eða bæta uppskriftum hennar við núverandi?',
+  importChoice: 'Skipta öllu út fyrir innfluttu skrána, eða bæta uppskriftum hennar við núverandi?',
   importReplace: 'Skipta öllu út',
   importAppend: 'Bæta við uppskriftum',
   importedAppended: 'Flutti inn {n} uppskriftir',
@@ -510,8 +509,7 @@ const pl: Strings = {
   darkMode: 'Tryb ciemny',
   exportData: 'Eksportuj dane',
   importData: 'Importuj dane',
-  importChoice:
-    'Zastąpić wszystko zaimportowanym plikiem, czy dodać jego wzory do obecnych?',
+  importChoice: 'Zastąpić wszystko zaimportowanym plikiem, czy dodać jego wzory do obecnych?',
   importReplace: 'Zastąp wszystko',
   importAppend: 'Dodaj wzory',
   importedAppended: 'Zaimportowano {n} wzorów',

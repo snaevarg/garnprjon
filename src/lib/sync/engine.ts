@@ -1,8 +1,13 @@
 import type { LocalData, RemotePattern, SyncState, SyncTransport } from './types';
 
+/** `alsoPresent`: extra pattern ids to treat as existing (never tombstone),
+ * on top of local.library. Callers pass the PERSISTED library's ids so a tab
+ * with stale in-memory state never tombstones patterns another tab still has
+ * (see readPersistedPatternIds). */
 export function planPush(
   local: LocalData,
   state: SyncState,
+  alsoPresent?: ReadonlySet<string>,
 ): { upserts: RemotePattern[]; deletes: string[] } {
   const upserts: RemotePattern[] = [];
   for (const p of local.library.patterns) {
@@ -21,8 +26,9 @@ export function planPush(
       deletedAt: null,
     });
   }
-  const present = new Set(local.library.patterns.map((p) => p.id));
-  const deletes = Object.keys(state.pushed).filter((id) => !present.has(id));
+  const there = new Set(local.library.patterns.map((p) => p.id));
+  if (alsoPresent) for (const id of alsoPresent) there.add(id);
+  const deletes = Object.keys(state.pushed).filter((id) => !there.has(id));
   return { upserts, deletes };
 }
 
@@ -41,6 +47,7 @@ export async function runSync(
   transport: SyncTransport,
   max: number | null,
   now: () => string,
+  alsoPresent?: ReadonlySet<string>,
 ): Promise<SyncResult> {
   let data = local;
   let s = state;
@@ -48,7 +55,7 @@ export async function runSync(
     const rows = await transport.pull(s.lastPulledAt);
     ({ data, state: s } = applyRemote(data, rows, s));
 
-    const { upserts, deletes } = planPush(data, s);
+    const { upserts, deletes } = planPush(data, s, alsoPresent);
     s = structuredClone(s);
     for (const id of deletes) {
       await transport.remove(id, now());

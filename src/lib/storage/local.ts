@@ -59,6 +59,24 @@ function read(store: Store): { kind: 'ok'; data: unknown } | { kind: 'missing' |
   return { kind: 'ok', data };
 }
 
+/** Pattern ids in the PERSISTED library — the cross-tab source of truth.
+ * A tab whose in-memory state is stale (another tab changed the data) must
+ * consult this before treating an id as locally deleted. Null when nothing
+ * valid is stored. Read-only: no backup/migration side effects. */
+export function readPersistedPatternIds(): string[] | null {
+  try {
+    const raw = localStorage.getItem(KEYS.library);
+    if (raw === null) return null;
+    const env: unknown = JSON.parse(raw);
+    if (!isEnvelope(env)) return null;
+    const lib = env.data as Library;
+    if (!Array.isArray(lib?.patterns)) return null;
+    return lib.patterns.map((p) => p.id);
+  } catch {
+    return null;
+  }
+}
+
 function backup(store: Store, raw: string): void {
   try {
     localStorage.setItem(`${KEYS[store]}.corrupt.${Date.now()}`, raw);

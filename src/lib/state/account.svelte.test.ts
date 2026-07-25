@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { AppState } from './app.svelte';
 import { AccountState } from './account.svelte';
 import { LocalStorageAdapter } from '../storage/local';
-import { loadSyncState } from '../sync/store';
+import { loadSyncState, saveSyncState } from '../sync/store';
 import type { SessionInfo } from '../auth/auth';
 import type { Tier } from '../entitlements';
 import type { Library, Pattern } from '../model/types';
@@ -282,5 +282,51 @@ describe('cap dialog', () => {
     app.closeDialog(true);
     await h.acct.syncNow(); // still over — but no second dialog
     expect(app.dialog).toBeNull();
+  });
+});
+
+describe('stale-tab and in-flight safety', () => {
+  it('a tab whose memory predates other-tab changes must not tombstone persisted patterns', async () => {
+    // This tab booted while the library was empty…
+    const app = await makeApp({ empty: true });
+    const { acct, tr, signIn } = makeAccount(app, { seeded: [mkRemote(mkPattern('x1'), 'T1')] });
+    // …meanwhile another tab imported x1, synced it (shared sync state records
+    // it as pushed) and persisted the library. This tab never reloads.
+    localStorage.setItem(
+      'garnprjon.library',
+      JSON.stringify({ v: 1, data: { patterns: [mkPattern('x1')], activePatternId: 'x1' } }),
+    );
+    saveSyncState('u1', { lastPulledAt: 'T1', pushed: { x1: 'T1' }, overLimit: [] });
+    const pullSpy = vi.spyOn(tr, 'pull');
+    signIn();
+    await vi.waitFor(() => {
+      expect(pullSpy).toHaveBeenCalled();
+      expect(acct.syncStatus).toBe('idle');
+    });
+    expect(tr.rows.get('x1')?.deletedAt ?? null).toBeNull(); // NO tombstone
+  });
+
+  it('discards a sync result when local data changed while it was in flight', async () => {
+    const app = await makeApp({ empty: true });
+    const { acct, tr, signIn } = makeAccount(app, { seeded: [mkRemote(mkPattern('z'), 'T1')] });
+    // Gate the pull so we can mutate mid-flight.
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const origPull = tr.pull.bind(tr);
+    vi.spyOn(tr, 'pull').mockImplementation(async (since) => {
+      await gate;
+      return origPull(since);
+    });
+    signIn();
+    await vi.waitFor(() => expect(acct.syncStatus).toBe('syncing'));
+    app.addPattern(mkPattern('mid')); // local change during the network await
+    release();
+    await vi.waitFor(() => expect(acct.syncStatus).toBe('idle'));
+    // The in-flight result was computed from the pre-mutation snapshot and
+    // must not clobber the change…
+    expect(app.library.patterns.some((p) => p.id === 'mid')).toBe(true);
+    // …and the follow-up sync still lands the remote pattern.
+    await vi.waitFor(() => expect(app.library.patterns.some((p) => p.id === 'z')).toBe(true));
+    expect(app.library.patterns.some((p) => p.id === 'mid')).toBe(true);
   });
 });
